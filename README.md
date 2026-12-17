@@ -27,7 +27,7 @@ Official Docker installation guide: [Docker Engine on Ubuntu](https://docs.docke
 | Chapter | Topic | Hands-on guide |
 | --- | --- | --- |
 | 1–4 | Monitoring and Observability, three pillars, Golden Signals, and tool architecture | Study the concepts and inspect Linux manually; no need to start the full stack yet |
-| 5 | Prometheus, infrastructure and application metrics, Uptime Kuma | [Prometheus](manual/prometheus/), [Node Exporter](manual/node-exporter/), [Checkout Metrics](manual/checkout-metrics/), [Uptime Kuma](manual/uptime-kuma/) |
+| 5 | Prometheus, host/container/application metrics, Uptime Kuma and notifications | [Prometheus](manual/prometheus/), [Node Exporter](manual/node-exporter/), [cAdvisor](manual/cadvisor/), [Checkout Metrics](manual/checkout-metrics/), [Uptime Kuma](manual/uptime-kuma/), [Mailpit](manual/mailpit/) |
 | 6 | Grafana, data sources, dashboards | [Grafana](manual/grafana/) |
 | 7 | Infrastructure and application alerts, email | [Grafana: Alerting](manual/grafana/) |
 | 8 | Centralized logging, analysis, and retention | [Elasticsearch](manual/elasticsearch/), [Kibana](manual/kibana/), [Checkout Logging](manual/checkout-logging/), [Filebeat](manual/filebeat/) |
@@ -39,9 +39,12 @@ Official Docker installation guide: [Docker Engine on Ubuntu](https://docs.docke
 ```mermaid
 flowchart LR
   N[Node Exporter :9100] -->|scrape| P[Prometheus :9090]
+  C[cAdvisor :8083] -->|scrape| P
   CM[Checkout Metrics :8082] -->|scrape| P
   P --> G[Grafana :3000]
   K[Uptime Kuma :3001] -->|HTTP check| CM
+  K -->|SMTP| M[Mailpit :8025]
+  G -->|SMTP| M
   CL[Checkout Logging :8080] --> L[Shared NDJSON logs]
   O[Order API :8081] --> PA[Payment API internal]
   O --> L
@@ -97,8 +100,10 @@ Connect directly from your laptop to the VM's private IP address; an SSH tunnel 
 | --- | --- |
 | Prometheus | http://VM_IP:9090 |
 | Node Exporter | http://VM_IP:9100/metrics |
+| cAdvisor | http://VM_IP:8083 |
 | Checkout Metrics | http://VM_IP:8082/health |
 | Uptime Kuma | http://VM_IP:3001 |
+| Mailpit | http://VM_IP:8025 (SMTP only on VM loopback port 1025) |
 | Grafana | http://VM_IP:3000 |
 | Elasticsearch | http://VM_IP:9200 |
 | Kibana | http://VM_IP:5601 |
@@ -111,6 +116,10 @@ Connect directly from your laptop to the VM's private IP address; an SSH tunnel 
 ## Updating an existing installation
 
 `git pull` updates only the repository. With automated setup, generated files in `/opt/<tool>` are separate. The script intentionally does not overwrite modified files. Back up the installed files and update only the bind/listener addresses to match the new Compose files, then run `sudo docker compose up -d` for the relevant service. Do not change internal configurations or volumes. See the [migration details](manual/README.md).
+
+## Add the new tools to an existing lab
+
+For manual setup, pull the repo; start cAdvisor and Mailpit from their directories, and add the cAdvisor scrape job (recreate Prometheus without deleting its volume). For script-created installations, copy the new tool directories plus Kuma overlay and Grafana SMTP example into /opt after reviewing them; merge the cAdvisor job into the installed Prometheus config. See the [migration guide](manual/README.md). Never overwrite existing configuration files or volumes.
 
 ## Important notes
 

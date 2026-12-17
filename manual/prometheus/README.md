@@ -6,7 +6,7 @@ Prometheus periodically pulls metrics, stores them with timestamps and labels, a
 
 - `compose.yaml`: image `prom/prometheus:v3.13.7`, port 9090, seven-day retention.
 - `prometheus.initial.yml`: self-scraping only, for the first learning step.
-- `prometheus.yml`: full configuration with three jobs: `prometheus`, `node`, and `checkout`.
+- `prometheus.yml`: full configuration with four jobs: `prometheus`, `node`, `checkout`, and `cadvisor`.
 
 `network_mode: host` provides simple access to Node Exporter and Checkout through the host's loopback interface. A `ports` section is not needed in host networking. Prometheus listens on `0.0.0.0:9090` so both loopback and the VM's private network can reach it. The configuration is mounted read-only and the `prometheus_data` volume stores historical metrics.
 
@@ -32,7 +32,7 @@ cp prometheus.initial.yml prometheus.yml
 sudo docker compose up -d
 ```
 
-Once [Node Exporter](../node-exporter/) and [Checkout Metrics](../checkout-metrics/) are running, append the following jobs to the same `scrape_configs` list (or restore the backed-up full configuration after comparing it):
+As [Node Exporter](../node-exporter/), [cAdvisor](../cadvisor/), and [Checkout Metrics](../checkout-metrics/) are started, append the following jobs to the same `scrape_configs` list (or restore the backed-up full configuration after comparing it):
 
 ```yaml
   - job_name: node
@@ -41,6 +41,9 @@ Once [Node Exporter](../node-exporter/) and [Checkout Metrics](../checkout-metri
   - job_name: checkout
     static_configs:
       - targets: ["127.0.0.1:8082"]
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["127.0.0.1:8083"]
 ```
 
 `scrape_interval: 15s` sets how often Prometheus collects samples. `job_name` identifies a target group, and `static_configs` defines the list of targets. The default scrape path is `/metrics`. Pay close attention to YAML indentation.

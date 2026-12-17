@@ -1,0 +1,5 @@
+# Optional, dedicated lab VM only. A read-only socket mount does not restrict Docker API operations.
+services:
+  uptime-kuma:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro

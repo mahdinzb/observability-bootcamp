@@ -15,3 +15,8 @@ scrape_configs:
   - job_name: checkout
     static_configs:
       - targets: ["127.0.0.1:8082"]
+
+  # Start cAdvisor in the container metrics lesson.
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["127.0.0.1:8083"]

@@ -20,7 +20,7 @@ curl -fsS http://127.0.0.1:3001/ >/dev/null
 - `UPTIME_KUMA_HOST=0.0.0.0`: the web UI listens on all VM IPv4 interfaces at the standard port 3001.
 - The `kuma_data` volume stores settings, accounts, monitors, and history.
 
-Open `http://VM_IP:3001` from your laptop on the private network and create the initial admin account with a unique password.
+Open `http://VM_IP:3001` from your laptop on the private network. Select SQLite for this simple lab; production database selection depends on monitor count, workload, backup and availability requirements. Create the initial admin account with a unique password.
 
 ## Create two monitors
 
@@ -58,3 +58,20 @@ Observe DOWN, then UP, and the incident history in the UI. To demonstrate API er
 Documentation: [Uptime Kuma](https://github.com/louislam/uptime-kuma) · [Environment variables](https://github.com/louislam/uptime-kuma/wiki/Environment-Variables)
 
 > Replace `VM_IP` with the VM's private IPv4 address. Run only on an isolated lab network. See the [access and loopback guide](../README.md).
+
+## Docker monitoring and email (second Kuma lesson)
+
+Enable the Docker socket only for this dedicated lab demonstration:
+
+```bash
+cd /opt/observability-bootcamp/manual/uptime-kuma
+sudo docker compose -f compose.yaml -f compose.docker.yaml up -d
+```
+
+In Settings → Docker Hosts (or the Docker Container monitor setup), add a Docker host using **Socket** and `/var/run/docker.sock`. Test the connection. Create a Docker Container monitor for the container name `checkout-metrics` (not the Compose service name). Compare it with the existing HTTP monitors.
+
+**Security:** The optional socket mount exposes powerful Docker API access. The `:ro` flag does not make the API read-only. Do not expose Docker TCP port 2375 or use this configuration on a production host. Remove the overlay after the demonstration with `sudo docker compose -f compose.yaml up -d`; the existing Kuma data volume remains intact.
+
+Start [Mailpit](../mailpit/) and configure an Email (SMTP) notification, then attach it to the Checkout monitor. Test delivery, stop Checkout, wait for the DOWN message, start Checkout, then inspect recovery in Mailpit. A running container does not guarantee a successful HTTP request; cAdvisor separately reports resource metrics.
+
+Documentation: [Docker container monitoring](https://github.com/louislam/uptime-kuma/wiki/How-to-Monitor-Docker-Containers).

@@ -2,23 +2,27 @@
 # Control the independent Linux VM lab projects. Stops never remove volumes.
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-PROJECTS=(prometheus node-exporter checkout-metrics uptime-kuma grafana elasticsearch kibana checkout-logging filebeat apm-server apm-demo)
+PROJECTS=(prometheus node-exporter cadvisor checkout-metrics mailpit uptime-kuma grafana elasticsearch kibana checkout-logging filebeat apm-server apm-demo)
 
 say() { printf '\n[lab] %s\n' "$*"; }
 die() { printf '\n[lab] ERROR: %s\n' "$*" >&2; exit 1; }
 usage() {
   cat <<'HELP'
-Usage: labctl.sh COMMAND [5|6|8|9|kuma|all]
+Usage: labctl.sh COMMAND [5|6|8|9|kuma|cadvisor|mailpit|all]
   pull          Pull all tool/base images and build both demo applications
   validate      Validate all Compose files without printing secrets
-  up 5          Prometheus, Node Exporter, Checkout metrics, Uptime Kuma
-  up kuma       Start only Uptime Kuma
+  up 5          Prometheus, Node Exporter, cAdvisor, Checkout metrics, Mailpit, Uptime Kuma
+  up kuma       Start only Uptime Kuma (no Docker socket overlay)
+  up cadvisor   Start only cAdvisor
+  up mailpit    Start only Mailpit
   up 6          Metrics stack + Grafana (chapter 7 also uses Grafana)
   up 8          Elasticsearch, Kibana, Checkout logs, Filebeat
   up 9          Logging stack + APM Server, Order and Payment APIs
   up all        Start all services in dependency order
   test 5|6|8|9  Run chapter smoke tests (services must be running)
   test kuma     Check Kuma web UI and Checkout health endpoint
+  test cadvisor Check cAdvisor metrics endpoint
+  test mailpit  Check Mailpit web UI
   test all      Run every smoke test, including ingestion and trace correlation
   status        List containers for all the lab projects
   stop all      Stop lab containers without deleting data or volumes
@@ -91,7 +95,7 @@ kibana_ok() {
 }
 prom_has_all_targets() {
   curl -fsS --max-time 5 --get http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=up' |
-    python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="success"; up={r["metric"].get("job") for r in d["data"]["result"] if r["value"][1]=="1"}; assert {"prometheus","node","checkout"} <= up'
+    python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="success"; up={r["metric"].get("job") for r in d["data"]["result"] if r["value"][1]=="1"}; assert {"prometheus","node","checkout","cadvisor"} <= up'
 }
 es_count() {
   local pattern=$1 field=$2 value=$3
@@ -116,9 +120,19 @@ up5() {
   compose prometheus exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
   up_project node-exporter
   wait_for 'Node Exporter' 90 http_ok http://127.0.0.1:9100/metrics
+  up_cadvisor
   up_project checkout-metrics --build
   wait_for 'Checkout metrics' 90 http_ok http://127.0.0.1:8082/health
+  up_mailpit
   up_kuma
+}
+up_cadvisor() {
+  up_project cadvisor
+  wait_for "cAdvisor metrics" 90 http_ok http://127.0.0.1:8083/metrics
+}
+up_mailpit() {
+  up_project mailpit
+  wait_for "Mailpit web UI" 90 http_ok http://127.0.0.1:8025/
 }
 up_kuma() {
   up_project uptime-kuma
@@ -163,7 +177,7 @@ expected() {
 test5() {
   say 'Testing the metrics pipeline'
   wait_for 'Prometheus readiness' 30 http_ok http://127.0.0.1:9090/-/ready
-  wait_for 'All three Prometheus targets UP' 90 prom_has_all_targets
+  wait_for 'All four Prometheus targets UP' 90 prom_has_all_targets
   expected 200 http://127.0.0.1:8082/checkout
   expected 503 http://127.0.0.1:8082/checkout/fail
   expected 200 http://127.0.0.1:8082/checkout/slow
@@ -174,8 +188,12 @@ test5() {
   grep -q '^checkout_workers_busy ' <<<"$metrics"
   grep -q '^checkout_queue_waiting ' <<<"$metrics"
   printf '[OK] Counter, Histogram and Gauge exposed\n'
+  test_cadvisor
+  test_mailpit
   test_kuma
 }
+test_cadvisor() { wait_for "cAdvisor metrics" 30 http_ok http://127.0.0.1:8083/metrics; }
+test_mailpit() { wait_for "Mailpit UI" 30 http_ok http://127.0.0.1:8025/; }
 test_kuma() {
   wait_for 'Uptime Kuma web UI' 30 http_ok http://127.0.0.1:3001/
   expected 200 http://127.0.0.1:8082/health
@@ -220,7 +238,7 @@ test9() { test8; test9extra; }
 
 pull_all() {
   say 'Pulling tool images and Python base images'
-  for project in prometheus node-exporter uptime-kuma grafana elasticsearch kibana filebeat apm-server; do
+  for project in prometheus node-exporter cadvisor mailpit uptime-kuma grafana elasticsearch kibana filebeat apm-server; do
     compose "$project" pull
   done
   docker pull python:3.12-alpine
@@ -269,21 +287,25 @@ case "$1" in
     case "${2:-all}" in
       5) up5 ;;
       kuma) up_kuma ;;
+      cadvisor) up_cadvisor ;;
+      mailpit) up_mailpit ;;
       6|7) up6 ;;
       8) up8 ;;
       9) up9 ;;
       all) up6; up9 ;;
-      *) die 'Use up 5, 6, 8, 9, kuma or all.' ;;
+      *) die 'Use up 5, 6, 8, 9, kuma, cadvisor, mailpit or all.' ;;
     esac ;;
   test)
     case "${2:-all}" in
       5) test5 ;;
       kuma) test_kuma ;;
+      cadvisor) test_cadvisor ;;
+      mailpit) test_mailpit ;;
       6|7) test6 ;;
       8) test8 ;;
       9) test9 ;;
       all) test6; test9 ;;
-      *) die 'Use test 5, 6, 8, 9, kuma or all.' ;;
+      *) die 'Use test 5, 6, 8, 9, kuma, cadvisor, mailpit or all.' ;;
     esac ;;
   status) status_all ;;
   stop) [[ "${2:-all}" == all ]] || die 'Use stop all or docker compose stop in one project.'; stop_all ;;

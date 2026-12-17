@@ -30,7 +30,7 @@ validate all Compose files. Does not pull images or start containers.
   --test              Smoke-test the running metrics, log and tracing pipelines.
   --files-only        Generate files without Docker, apt, sysctl or network changes.
   --add-kuma          Upgrade an existing lab with only Kuma's Compose file;
-                      update pristine v1 labctl/README (backup first).
+                      preserve existing helper and guide.
                       Preserve customized files. No services started.
   --base-dir PATH     Override /opt (e.g. --files-only --base-dir /tmp/lab-preview).
   -h, --help          Show this help.
@@ -38,7 +38,7 @@ validate all Compose files. Does not pull images or start containers.
 No customized files are overwritten; no containers, Docker networks,
 or volumes are removed. Docker daemon settings and mirrors are not changed.
 Elasticsearch security is disabled for this private, synthetic-data lab.
-Published endpoints bind to all IPv4 interfaces; use only an isolated trusted
+Published web endpoints bind to all IPv4 interfaces; SMTP is loopback-only; use only an isolated trusted
 lab network. Never expose or forward these ports to the Internet.
 HELP
 }
@@ -661,15 +661,13 @@ OBSERVABILITY_FILE_22_END
 
 mkdir -p -- "$STAGE/grafana"
 cat > "$STAGE/grafana/.env.smtp.example" <<'OBSERVABILITY_FILE_24_END'
-# Copy to .env.smtp, chmod 600, and edit before using.
-# Do NOT commit this file with real credentials.
+# Copy to .env.smtp, chmod 600. Lab-only Mailpit, no authentication or TLS.
+# Never use these settings for production SMTP.
 GF_SMTP_ENABLED=true
-GF_SMTP_HOST=smtp.example.com:587
-GF_SMTP_USER=sender@example.com
-GF_SMTP_PASSWORD=REPLACE_WITH_SMTP_SECRET
-GF_SMTP_FROM_ADDRESS=sender@example.com
+GF_SMTP_HOST=127.0.0.1:1025
+GF_SMTP_FROM_ADDRESS=grafana@lab.example
 GF_SMTP_FROM_NAME="Observability Lab"
-GF_SMTP_STARTTLS_POLICY=MandatoryStartTLS
+GF_SMTP_STARTTLS_POLICY=NoStartTLS
 OBSERVABILITY_FILE_24_END
 
 mkdir -p -- "$STAGE/grafana"
@@ -782,7 +780,7 @@ sudo docker compose logs --tail=80
 ```
 
 To present Prometheus from an empty configuration, copy the initial example
-over prometheus.yml before first start, then add node and checkout targets
+over prometheus.yml before first start, then add node, cadvisor and checkout targets
 during the lessons; the generated default file already includes all three.
 If editing the active configuration with an editor that atomically replaces
 the file, use `docker compose up -d --force-recreate prometheus` to refresh
@@ -822,7 +820,7 @@ with `--add-kuma`. This adds only Kuma and updates unmodified v1 helper/guide
 files with backups; unrelated and customized configuration is left alone.
 
 For filming, start Kuma **after** Checkout metrics; the convenience command
-`labctl.sh up 5` starts the entire chapter stack including Kuma.
+`labctl.sh up 5` starts the entire chapter stack including cAdvisor, Mailpit and Kuma.
 
 ```bash
 cd /opt/uptime-kuma
@@ -854,16 +852,20 @@ deliberately not preconfigured to allow learners to set up monitors during
 the recorded lesson. The smoke test checks web UI and target reachability,
 not configured monitor state or notification delivery.
 
+## cAdvisor and Mailpit (chapter 5)
+
+See /opt/cadvisor/README.md and /opt/mailpit/README.md. Start individually with labctl.sh up cadvisor and up mailpit. The full Prometheus config includes cadvisor on 127.0.0.1:8083. For an existing installation, copy only the new directories and merge the scrape job; preserve data volumes. For Docker monitoring in Kuma, opt in only on the dedicated VM: cd /opt/uptime-kuma; sudo docker compose -f compose.yaml -f compose.docker.yaml up -d. Socket access is powerful even with :ro; remove the overlay after the demo.
+
 ## SMTP in Grafana (chapter 7)
 
 ```bash
 cd /opt/grafana
-sudo install -m 600 .env.smtp.example .env.smtp
-sudo nano .env.smtp
+[ -e .env.smtp ] || sudo install -m 600 .env.smtp.example .env.smtp
+ # Review existing SMTP settings privately; use the lab example for Mailpit
 sudo docker compose -f compose.yaml -f compose.smtp.yaml up -d
 ```
 
-Replace the example SMTP address, username, password and From address.
+The example uses Mailpit on 127.0.0.1:1025 without auth or TLS; open http://VM_IP:8025 to view test messages. Use a real authenticated TLS provider only for production.
 Do not paste real credentials into slides or commit them to Git. If the
 file exists, labctl uses the SMTP overlay. Send a test from Grafana's
 Contact points, then create the alert rule in the lesson.
@@ -872,7 +874,7 @@ Contact points, then create the alert rule in the lesson.
 
 Find the private VM IPv4 address with `ip -br -4 addr`. On your laptop, open
 http://VM_IP:9090 (Prometheus), http://VM_IP:9100/metrics (Node Exporter),
-http://VM_IP:3000 (Grafana), http://VM_IP:3001 (Kuma), http://VM_IP:5601 (Kibana),
+http://VM_IP:8083 (cAdvisor), http://VM_IP:8025 (Mailpit), http://VM_IP:3000 (Grafana), http://VM_IP:3001 (Kuma), http://VM_IP:5601 (Kibana),
 http://VM_IP:9200 (Elasticsearch), http://VM_IP:8200 (APM Server),
 http://VM_IP:8082/health (Checkout Metrics), http://VM_IP:8080/health (Checkout Logging)
 or http://VM_IP:8081/health (Order API). Replace VM_IP with your actual IP.
@@ -923,23 +925,27 @@ cat > "$STAGE/observability-lab/labctl.sh" <<'OBSERVABILITY_FILE_34_END'
 # Control the independent Linux VM lab projects. Stops never remove volumes.
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-PROJECTS=(prometheus node-exporter checkout-metrics uptime-kuma grafana elasticsearch kibana checkout-logging filebeat apm-server apm-demo)
+PROJECTS=(prometheus node-exporter cadvisor checkout-metrics mailpit uptime-kuma grafana elasticsearch kibana checkout-logging filebeat apm-server apm-demo)
 
 say() { printf '\n[lab] %s\n' "$*"; }
 die() { printf '\n[lab] ERROR: %s\n' "$*" >&2; exit 1; }
 usage() {
   cat <<'HELP'
-Usage: labctl.sh COMMAND [5|6|8|9|kuma|all]
+Usage: labctl.sh COMMAND [5|6|8|9|kuma|cadvisor|mailpit|all]
   pull          Pull all tool/base images and build both demo applications
   validate      Validate all Compose files without printing secrets
-  up 5          Prometheus, Node Exporter, Checkout metrics, Uptime Kuma
-  up kuma       Start only Uptime Kuma
+  up 5          Prometheus, Node Exporter, cAdvisor, Checkout metrics, Mailpit, Uptime Kuma
+  up kuma       Start only Uptime Kuma (no Docker socket overlay)
+  up cadvisor   Start only cAdvisor
+  up mailpit    Start only Mailpit
   up 6          Metrics stack + Grafana (chapter 7 also uses Grafana)
   up 8          Elasticsearch, Kibana, Checkout logs, Filebeat
   up 9          Logging stack + APM Server, Order and Payment APIs
   up all        Start all services in dependency order
   test 5|6|8|9  Run chapter smoke tests (services must be running)
   test kuma     Check Kuma web UI and Checkout health endpoint
+  test cadvisor Check cAdvisor metrics endpoint
+  test mailpit  Check Mailpit web UI
   test all      Run every smoke test, including ingestion and trace correlation
   status        List containers for all the lab projects
   stop all      Stop lab containers without deleting data or volumes
@@ -1012,7 +1018,7 @@ kibana_ok() {
 }
 prom_has_all_targets() {
   curl -fsS --max-time 5 --get http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=up' |
-    python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="success"; up={r["metric"].get("job") for r in d["data"]["result"] if r["value"][1]=="1"}; assert {"prometheus","node","checkout"} <= up'
+    python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="success"; up={r["metric"].get("job") for r in d["data"]["result"] if r["value"][1]=="1"}; assert {"prometheus","node","checkout","cadvisor"} <= up'
 }
 es_count() {
   local pattern=$1 field=$2 value=$3
@@ -1037,9 +1043,19 @@ up5() {
   compose prometheus exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
   up_project node-exporter
   wait_for 'Node Exporter' 90 http_ok http://127.0.0.1:9100/metrics
+  up_cadvisor
   up_project checkout-metrics --build
   wait_for 'Checkout metrics' 90 http_ok http://127.0.0.1:8082/health
+  up_mailpit
   up_kuma
+}
+up_cadvisor() {
+  up_project cadvisor
+  wait_for "cAdvisor metrics" 90 http_ok http://127.0.0.1:8083/metrics
+}
+up_mailpit() {
+  up_project mailpit
+  wait_for "Mailpit web UI" 90 http_ok http://127.0.0.1:8025/
 }
 up_kuma() {
   up_project uptime-kuma
@@ -1084,7 +1100,7 @@ expected() {
 test5() {
   say 'Testing the metrics pipeline'
   wait_for 'Prometheus readiness' 30 http_ok http://127.0.0.1:9090/-/ready
-  wait_for 'All three Prometheus targets UP' 90 prom_has_all_targets
+  wait_for 'All four Prometheus targets UP' 90 prom_has_all_targets
   expected 200 http://127.0.0.1:8082/checkout
   expected 503 http://127.0.0.1:8082/checkout/fail
   expected 200 http://127.0.0.1:8082/checkout/slow
@@ -1095,8 +1111,12 @@ test5() {
   grep -q '^checkout_workers_busy ' <<<"$metrics"
   grep -q '^checkout_queue_waiting ' <<<"$metrics"
   printf '[OK] Counter, Histogram and Gauge exposed\n'
+  test_cadvisor
+  test_mailpit
   test_kuma
 }
+test_cadvisor() { wait_for "cAdvisor metrics" 30 http_ok http://127.0.0.1:8083/metrics; }
+test_mailpit() { wait_for "Mailpit UI" 30 http_ok http://127.0.0.1:8025/; }
 test_kuma() {
   wait_for 'Uptime Kuma web UI' 30 http_ok http://127.0.0.1:3001/
   expected 200 http://127.0.0.1:8082/health
@@ -1141,7 +1161,7 @@ test9() { test8; test9extra; }
 
 pull_all() {
   say 'Pulling tool images and Python base images'
-  for project in prometheus node-exporter uptime-kuma grafana elasticsearch kibana filebeat apm-server; do
+  for project in prometheus node-exporter cadvisor mailpit uptime-kuma grafana elasticsearch kibana filebeat apm-server; do
     compose "$project" pull
   done
   docker pull python:3.12-alpine
@@ -1190,21 +1210,25 @@ case "$1" in
     case "${2:-all}" in
       5) up5 ;;
       kuma) up_kuma ;;
+      cadvisor) up_cadvisor ;;
+      mailpit) up_mailpit ;;
       6|7) up6 ;;
       8) up8 ;;
       9) up9 ;;
       all) up6; up9 ;;
-      *) die 'Use up 5, 6, 8, 9, kuma or all.' ;;
+      *) die 'Use up 5, 6, 8, 9, kuma, cadvisor, mailpit or all.' ;;
     esac ;;
   test)
     case "${2:-all}" in
       5) test5 ;;
       kuma) test_kuma ;;
+      cadvisor) test_cadvisor ;;
+      mailpit) test_mailpit ;;
       6|7) test6 ;;
       8) test8 ;;
       9) test9 ;;
       all) test6; test9 ;;
-      *) die 'Use test 5, 6, 8, 9, kuma or all.' ;;
+      *) die 'Use test 5, 6, 8, 9, kuma, cadvisor, mailpit or all.' ;;
     esac ;;
   status) status_all ;;
   stop) [[ "${2:-all}" == all ]] || die 'Use stop all or docker compose stop in one project.'; stop_all ;;
@@ -1265,6 +1289,11 @@ scrape_configs:
   - job_name: checkout
     static_configs:
       - targets: ["127.0.0.1:8082"]
+
+  # Start cAdvisor in the container metrics lesson.
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["127.0.0.1:8083"]
 OBSERVABILITY_FILE_38_END
 
 mkdir -p -- "$STAGE/uptime-kuma"
@@ -1287,6 +1316,148 @@ OBSERVABILITY_FILE_40_END
 # End of the embedded lab files.
 
 # Only byte-identical v1 helper/guide can be upgraded automatically.
+mkdir -p -- "$STAGE/cadvisor"
+cat > "$STAGE/cadvisor/compose.yaml" <<'OBSERVABILITY_ADDON_CADVISOR_COMPOSE_YAML'
+services:
+  cadvisor:
+    image: ghcr.io/google/cadvisor:0.55.0
+    container_name: cadvisor
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "0.0.0.0:8083:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    devices:
+      - /dev/kmsg:/dev/kmsg
+OBSERVABILITY_ADDON_CADVISOR_COMPOSE_YAML
+
+mkdir -p -- "$STAGE/cadvisor"
+cat > "$STAGE/cadvisor/README.md" <<'OBSERVABILITY_ADDON_CADVISOR_README_MD'
+# cAdvisor — Chapter 5
+
+Node Exporter reports Linux host resources. cAdvisor exposes CPU, memory, filesystem and network metrics for containers, letting Prometheus retain their history and Grafana visualize usage.
+
+## Start
+
+On the isolated Linux Docker VM (native, rootful Docker; default Docker data root and /dev/kmsg):
+
+```bash
+cd /opt/cadvisor
+sudo docker compose up -d
+sudo docker compose ps
+curl -fsS http://127.0.0.1:8083/metrics | head -n 20
+sudo docker stats --no-stream
+```
+
+Open http://VM_IP:8083 from your laptop to inspect cAdvisor. Port 8083 avoids the application on port 8080. The Docker root path can be checked with `sudo docker info --format '{{.DockerRootDir}}'`; adjust the mount if it differs.
+
+**Security:** this lab uses a privileged container, host filesystem mounts and access to Docker runtime information. Even read-only mounts of a Unix socket do not restrict API operations. Run only on a dedicated, trusted, isolated VM; do not expose cAdvisor publicly or copy this configuration to production.
+
+## Prometheus
+
+The full [Prometheus configuration](../prometheus/prometheus.yml) already includes this job. If using the initial or customized configuration, append the following job under the existing scrape_configs list:
+
+```yaml
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["127.0.0.1:8083"]
+```
+
+Validate and recreate *only* Prometheus, preserving its volume:
+
+```bash
+cd ../prometheus
+sudo docker compose config --quiet
+sudo docker compose run --rm --no-deps --entrypoint promtool prometheus check config /etc/prometheus/prometheus.yml
+sudo docker compose up -d --force-recreate prometheus
+```
+
+If an editor replaced the mounted file inode, run the check against the fresh mount after recreation as well. In Targets check `up{job="cadvisor"}` is 1.
+
+## Basic PromQL
+
+Inspect labels first; Docker container names appear as the name label on the supported setup. If labels are absent, inspect the raw /metrics output before adjusting the query.
+
+| Metric / query | Meaning |
+| --- | --- |
+| `sum by(name)(rate(container_cpu_usage_seconds_total{job="cadvisor",name!=""}[1m]))` | CPU cores used (1 = one core) |
+| `container_memory_working_set_bytes{job="cadvisor",name!=""} / 1024 / 1024` | Working set in MiB |
+| `sum by(name)(rate(container_network_receive_bytes_total{job="cadvisor",name!=""}[1m]))` | Received bytes per second |
+| `container_fs_usage_bytes{job="cadvisor",name!=""}` | Filesystem usage, when available for the storage driver |
+
+Wait for at least several scrapes; compare with Docker stats (different sampling window and memory accounting can produce different values). In Grafana, add simple CPU and memory panels with legend `{{name}}`. No need to cover resource limits, throttling or Kubernetes in depth. Container-level resource metrics do not establish that the HTTP business operation succeeds.
+
+Documentation: [cAdvisor Docker](https://github.com/google/cadvisor/blob/master/docs/running.md) and [Prometheus metrics](https://github.com/google/cadvisor/blob/master/docs/storage/prometheus.md).
+OBSERVABILITY_ADDON_CADVISOR_README_MD
+
+mkdir -p -- "$STAGE/mailpit"
+cat > "$STAGE/mailpit/compose.yaml" <<'OBSERVABILITY_ADDON_MAILPIT_COMPOSE_YAML'
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    container_name: mailpit
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:8025:8025"
+      - "127.0.0.1:1025:1025"
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mailpit_data:/data
+
+volumes:
+  mailpit_data:
+OBSERVABILITY_ADDON_MAILPIT_COMPOSE_YAML
+
+mkdir -p -- "$STAGE/mailpit"
+cat > "$STAGE/mailpit/README.md" <<'OBSERVABILITY_ADDON_MAILPIT_README_MD'
+# Mailpit — Chapters 5 and 7
+
+Mailpit captures test email locally and displays it in a web inbox. It is not a production mail relay and does not send messages to real recipients in this lab.
+
+## Start
+
+```bash
+cd /opt/mailpit
+sudo docker compose up -d
+sudo docker compose ps
+curl -fsS http://127.0.0.1:8025/ >/dev/null
+```
+
+Open http://VM_IP:8025 from the laptop. Both Kuma and Grafana run in host-network mode, so their SMTP host is 127.0.0.1:1025. SMTP is deliberately bound to loopback; the web UI is for the isolated private lab network only. No auth or TLS; never expose or use real addresses, secrets or production data.
+
+## Send a test from Uptime Kuma
+
+In Settings / Notifications (or the monitor's notification configuration), create an Email (SMTP) notification:
+
+- Host: 127.0.0.1
+- Port: 1025
+- Security: no TLS or STARTTLS (lab only); username and password empty.
+- From: kuma@lab.example
+- To: student@lab.example
+
+Send a test, inspect the received message in Mailpit, and attach the notification to the Checkout monitor. Stop checkout-demo in the Checkout Metrics Compose directory, wait for DOWN and the email, start it again, and observe recovery and its notification. The inbox accepts example addresses without external delivery.
+
+## Grafana (Chapter 7)
+
+See [Grafana SMTP setup](../grafana/README.md). Use the same Mailpit inbox; sender grafana@lab.example, receiver student@lab.example. A test email checks delivery, not alert rule evaluation.
+
+Documentation: [Mailpit Docker](https://mailpit.axllent.org/docs/install/docker/), [Mailpit configuration](https://mailpit.axllent.org/docs/configuration/).
+OBSERVABILITY_ADDON_MAILPIT_README_MD
+
+mkdir -p -- "$STAGE/uptime-kuma"
+cat > "$STAGE/uptime-kuma/compose.docker.yaml" <<'OBSERVABILITY_ADDON_UPTIME_KUMA_COMPOSE_DOCKER_YAML'
+# Optional, dedicated lab VM only. A read-only socket mount does not restrict Docker API operations.
+services:
+  uptime-kuma:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+OBSERVABILITY_ADDON_UPTIME_KUMA_COMPOSE_DOCKER_YAML
+
 is_pristine_v1() {
   local rel=$1 target=$2 expected
   case "$rel" in
@@ -1487,12 +1658,14 @@ warn_resources() {
   fi
 }
 
-LAB_DIRS=(prometheus node-exporter uptime-kuma grafana elasticsearch kibana filebeat apm-server checkout-metrics checkout-logging apm-demo observability-lab observability-logs)
+LAB_DIRS=(prometheus node-exporter cadvisor mailpit uptime-kuma grafana elasticsearch kibana filebeat apm-server checkout-metrics checkout-logging apm-demo observability-lab observability-logs)
 if (( ADD_KUMA )); then
   [[ -d "$BASE_DIR/observability-lab" && ! -L "$BASE_DIR/observability-lab" ]] ||
     die 'Existing lab not found. Run the full setup without --add-kuma first.'
   # This mode does not inspect, rewrite or create any unrelated lab projects.
   LAB_DIRS=(uptime-kuma observability-lab)
+  # Existing installations may lack cAdvisor/Mailpit. Preserve the existing controller.
+  rm -f -- "$STAGE/observability-lab/labctl.sh" "$STAGE/observability-lab/README.md"
   for project in "$STAGE"/*; do
     case "${project##*/}" in
       uptime-kuma|observability-lab) ;;

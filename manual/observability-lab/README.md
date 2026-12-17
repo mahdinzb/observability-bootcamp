@@ -11,12 +11,12 @@ sudo bash observability-lab/labctl.sh status
 | Command after labctl.sh | Purpose |
 | --- | --- |
 | pull | Pull tool and base images and build the three application components |
-| up 5 / up kuma | Start metrics and Kuma / start Kuma only |
+| up 5 / up kuma | Start metrics, cAdvisor, Mailpit and Kuma / start Kuma only |
 | up 6 / up 7 | Metrics + Grafana |
 | up 8 | Logging stack |
 | up 9 | Logging + APM |
 | up all | Start the entire stack |
-| test 5 / test 6 / test kuma | Test connectivity and metrics (test 5 expects three UP targets and a running Kuma) |
+| test 5 / test 6 / test kuma | Test connectivity and metrics (test 5 expects four UP targets, running Kuma and Mailpit) |
 | test 8 | Test log ingestion and request ID |
 | test 9 | Test two-service APM and log/trace correlation |
 | traffic | Generate successful and failed Checkout Metrics requests |
@@ -34,3 +34,5 @@ sudo bash observability-lab/labctl.sh test 9
 Tests assume the relevant stacks are running and do not automatically verify manually configured dashboards, contact points, or Kuma monitors. `up all` starts every project; if RAM is limited, use separate Compose commands. Investigate exact test messages and relevant service logs rather than blindly resetting or deleting volumes.
 
 If an error refers to setup, it means the prerequisites must be ready; manual installation does not require the setup script. If a container belongs to another installation path, stop and inspect ownership and data before proceeding.
+
+Use `up cadvisor` or `up mailpit` and corresponding `test` commands to operate these tools individually. The Docker socket overlay for Kuma is intentionally opt-in and must be applied manually.

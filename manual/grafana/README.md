@@ -43,18 +43,18 @@ CPU/RAM queries for the infrastructure dashboard are in [Prometheus](../promethe
 
 ### 1. SMTP (optional)
 
-Only copy the example file and enter your provider settings if you intend to send real email. `compose.smtp.yaml` merges with the main Compose file:
+Reuse [Mailpit](../mailpit/) from Chapter 5. The example is ready for the isolated lab (SMTP 127.0.0.1:1025, no authentication or TLS). `compose.smtp.yaml` merges with the main Compose file:
 
 ```bash
 cd /opt/observability-bootcamp/manual/grafana
 # Do not overwrite the file if it already exists.
 [ -e .env.smtp ] || sudo install -m 600 .env.smtp.example .env.smtp
-sudo nano .env.smtp
+# Review .env.smtp privately; never print real credentials.
 sudo docker compose -f compose.yaml -f compose.smtp.yaml config --quiet
 sudo docker compose -f compose.yaml -f compose.smtp.yaml up -d
 ```
 
-Set `GF_SMTP_HOST`, User, Password, From address, and TLS policy according to your provider. The example values are not real credentials; use a valid provider app password or secret. In the UI, go to Alerting → Contact points, add Email, and send a test. Never store passwords in Git. The `.env.smtp` file is gitignored. Docker administrators may be able to view environment variables with inspect; this simple method is for a private lab only.
+For a new lab, use the example unchanged. If an existing .env.smtp uses a real provider, back it up and deliberately switch to the lab example without displaying credentials. In Alerting → Contact points, add Email with recipient student@lab.example and send a test. Open http://VM_IP:8025 and inspect the captured message. Mailpit does not send actual email. Production requires a real provider, authentication and TLS; the lab settings are not suitable for production. The .env.smtp file is gitignored.
 
 After enabling the overlay, use both Compose files for up/recreate commands. Running `docker compose up -d` again with only the main file may remove SMTP settings.
 
@@ -95,3 +95,7 @@ Observe the transitions Normal → Pending → Firing/Alerting → Normal/Resolv
 Documentation: [Grafana Docker](https://grafana.com/docs/grafana/latest/setup-grafana/installation/docker/) · [Prometheus Data Source](https://grafana.com/docs/grafana/latest/datasources/prometheus/) · [Alerting](https://grafana.com/docs/grafana/latest/alerting/) · [Email contact point](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/manage-contact-points/integrations/configure-email/)
 
 > Replace `VM_IP` with the VM's private IPv4 address. Run only on an isolated lab network. See the [access and loopback guide](../README.md).
+
+## Container resource panels
+
+After cAdvisor is UP, create two simple Time series panels using the queries in the [cAdvisor guide](../cadvisor/). CPU uses cores, memory uses MiB; use the container name as the legend. Compare briefly with docker stats and the host-level Node Exporter dashboard.

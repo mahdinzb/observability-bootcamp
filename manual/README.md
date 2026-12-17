@@ -34,15 +34,17 @@ You do not need Docker Compose before Chapter 5. For manual Linux monitoring, ex
 | --- | --- | --- |
 | 1 | [prometheus](prometheus/) | Docker |
 | 2 | [node-exporter](node-exporter/) | Prometheus for scraping |
-| 3 | [checkout-metrics](checkout-metrics/) | Python base image |
-| 4 | [uptime-kuma](uptime-kuma/) | Checkout application for HTTP monitoring |
-| 5 | [grafana](grafana/) | Prometheus; optional SMTP for Chapter 7 |
-| 6 | [elasticsearch](elasticsearch/) | Shared network and sysctl |
-| 7 | [kibana](kibana/) | Running Elasticsearch |
-| 8 | [checkout-logging](checkout-logging/) | Shared log directory |
-| 9 | [filebeat](filebeat/) | Elasticsearch and log file |
-| 10 | [apm-server](apm-server/) | Elasticsearch |
-| 11 | [apm-demo](apm-demo/) | APM Server, shared network, and shared logs |
+| 3 | [cadvisor](cadvisor/) | Native Docker, host mounts |
+| 4 | [checkout-metrics](checkout-metrics/) | Python base image |
+| 5 | [mailpit](mailpit/) | Docker |
+| 6 | [uptime-kuma](uptime-kuma/) | Checkout application and Mailpit |
+| 7 | [grafana](grafana/) | Prometheus; optional SMTP for Chapter 7 |
+| 8 | [elasticsearch](elasticsearch/) | Shared network and sysctl |
+| 9 | [kibana](kibana/) | Running Elasticsearch |
+| 10 | [checkout-logging](checkout-logging/) | Shared log directory |
+| 11 | [filebeat](filebeat/) | Elasticsearch and log file |
+| 12 | [apm-server](apm-server/) | Elasticsearch |
+| 13 | [apm-demo](apm-demo/) | APM Server, shared network, and shared logs |
 
 ### Starting any tool
 
@@ -65,13 +67,17 @@ cd /opt/observability-bootcamp/manual/prometheus
 sudo docker compose up -d
 cd ../node-exporter
 sudo docker compose up -d
+cd ../cadvisor
+sudo docker compose up -d
 cd ../checkout-metrics
 sudo docker compose up -d --build
+cd ../mailpit
+sudo docker compose up -d
 cd ../uptime-kuma
 sudo docker compose up -d
 ```
 
-Once Prometheus is running, open Targets and wait for all three jobs to report UP. The full configuration already includes all three targets. To start with self-scraping like the instructor, use the initial configuration before first startup as described in the [Prometheus README](prometheus/), then add targets one at a time.
+Once Prometheus is running, open Targets and wait for all four jobs to report UP. The full configuration already includes all four targets. To start with self-scraping like the instructor, use the initial configuration before first startup as described in the [Prometheus README](prometheus/), then add targets one at a time.
 
 ### Chapters 6 and 7
 
@@ -80,7 +86,7 @@ cd /opt/observability-bootcamp/manual/grafana
 sudo docker compose up -d
 ```
 
-Create the data source, dashboards, and alerts in the UI. SMTP setup is documented separately and is not required for normal startup.
+Create the data source, dashboards, and alerts in the UI. SMTP uses Mailpit from Chapter 5; configure it when recording Chapter 7. The optional Kuma Docker socket overlay is documented in its own guide.
 
 ### Prerequisites specific to Chapters 8 and 9
 
@@ -165,7 +171,7 @@ In your laptop browser, open `http://VM_IP:9090` for Prometheus, `http://VM_IP:3
 
 ### Optional loopback-only mode
 
-If you cannot isolate the network, before startup change the listener addresses for host-network services (Prometheus, Node Exporter, Grafana, and Kuma) and the `ports` entries in the six other Compose files from `0.0.0.0` to `127.0.0.1`. Do not change the listener inside the APM Server container or internal connections. Then create a tunnel from your laptop, replacing the username and IP:
+If you cannot isolate the network, before startup change the listener addresses for host-network services (Prometheus, Node Exporter, Grafana, and Kuma) and the `ports` entries in the other published Compose files (including cAdvisor and Mailpit UI; SMTP already uses loopback) from `0.0.0.0` to `127.0.0.1`. Do not change the listener inside the APM Server container or internal connections. Then create a tunnel from your laptop, replacing the username and IP:
 
 ```bash
 ssh -N \
@@ -179,6 +185,8 @@ ssh -N \
   -L 8080:127.0.0.1:8080 \
   -L 8081:127.0.0.1:8081 \
   -L 8082:127.0.0.1:8082 \
+  -L 8083:127.0.0.1:8083 \
+  -L 8025:127.0.0.1:8025 \
   SSH_USER@VM_IP
 ```
 
@@ -197,6 +205,10 @@ sudo docker compose up -d # Only if you intend to run this tool
 ```
 
 Repeat this process by comparing the new Compose file for each tool under `manual/`. Do not overwrite active files, SMTP settings, prometheus.yml, configurations, or existing volumes. For a manual installation, pull the repository changes and run `docker compose up -d` for the relevant tool. Internal scrape targets, data sources, monitors, and VM curl commands still use loopback addresses.
+
+### Add cAdvisor and Mailpit to an existing installation
+
+For the existing manual clone, run git pull, then start each new tool with its Compose file. Recreate Prometheus after checking the new or merged scrape config with promtool. Do not reset custom config. For an existing scripted /opt installation, copy only the new cadvisor and mailpit directories and the optional Kuma overlay; back up and merge the cAdvisor scrape job and review the new SMTP example. Use the existing Compose directories or manually update the helper after backing it up. Avoid re-running the full installer over modified files. Docker socket access is optional and powerful, and cAdvisor needs privileged access: use a dedicated isolated VM only.
 
 ## 4. General troubleshooting
 
