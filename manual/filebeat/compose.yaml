@@ -1,0 +1,19 @@
+services:
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:9.6.0
+    container_name: filebeat
+    restart: unless-stopped
+    user: root
+    command: ["filebeat", "-e"]
+    volumes:
+      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ../observability-logs:/logs:ro
+      - filebeat_data:/usr/share/filebeat/data
+
+volumes:
+  filebeat_data:
+
+networks:
+  default:
+    name: observability
+    external: true

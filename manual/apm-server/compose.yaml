@@ -1,0 +1,18 @@
+services:
+  apm-server:
+    image: docker.elastic.co/apm/apm-server:9.6.0
+    container_name: apm-server
+    restart: unless-stopped
+    command:
+      - -e
+      - -E
+      - apm-server.host=0.0.0.0:8200
+      - -E
+      - 'output.elasticsearch.hosts=["http://elasticsearch:9200"]'
+    ports:
+      - "127.0.0.1:8200:8200"
+
+networks:
+  default:
+    name: observability
+    external: true

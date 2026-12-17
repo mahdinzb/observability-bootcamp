@@ -1,0 +1,13 @@
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    container_name: uptime-kuma
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      UPTIME_KUMA_HOST: "127.0.0.1"
+    volumes:
+      - kuma_data:/app/data
+
+volumes:
+  kuma_data:

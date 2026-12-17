@@ -1,0 +1,10 @@
+services:
+  checkout-demo:
+    build: .
+    image: observability-checkout-metrics:lab
+    container_name: checkout-metrics
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8082:8080"
+    volumes:
+      - ./logs:/logs

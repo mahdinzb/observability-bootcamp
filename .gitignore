@@ -1,0 +1,13 @@
+# Local lab data and Python cache
+**/__pycache__/
+*.py[cod]
+**/logs/
+manual/observability-logs/*
+!manual/observability-logs/README.md
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.smtp.example
+*.bak
+*.pre-kuma.*
+*.log

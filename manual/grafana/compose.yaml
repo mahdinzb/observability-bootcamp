@@ -1,0 +1,13 @@
+services:
+  grafana:
+    image: grafana/grafana:13.4.0-ubuntu
+    container_name: grafana
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      GF_SERVER_HTTP_ADDR: 127.0.0.1
+    volumes:
+      - grafana_data:/var/lib/grafana
+
+volumes:
+  grafana_data:

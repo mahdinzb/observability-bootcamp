@@ -1,0 +1,27 @@
+services:
+  order-api:
+    build: .
+    container_name: order-api
+    restart: unless-stopped
+    environment:
+      SERVICE_ROLE: order
+      ELASTIC_APM_SERVICE_NAME: order-api
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - ../observability-logs:/logs
+
+  payment-api:
+    build: .
+    container_name: payment-api
+    restart: unless-stopped
+    environment:
+      SERVICE_ROLE: payment
+      ELASTIC_APM_SERVICE_NAME: payment-api
+    volumes:
+      - ../observability-logs:/logs
+
+networks:
+  default:
+    name: observability
+    external: true
