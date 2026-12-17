@@ -231,7 +231,7 @@ mkdir -p -- "$STAGE/apm-server"
 cat > "$STAGE/apm-server/compose.yaml" <<'OBSERVABILITY_FILE_7_END'
 services:
   apm-server:
-    image: docker.arvancloud.ir/apm/apm-server:9.6.0
+    image: docker.elastic.co/apm/apm-server:9.6.0
     container_name: apm-server
     restart: unless-stopped
     command:
@@ -589,7 +589,7 @@ mkdir -p -- "$STAGE/elasticsearch"
 cat > "$STAGE/elasticsearch/compose.yaml" <<'OBSERVABILITY_FILE_19_END'
 services:
   elasticsearch:
-    image: docker.arvancloud.ir/elastic/elasticsearch:9.6.0
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
     container_name: elasticsearch
     restart: unless-stopped
     environment:
@@ -614,7 +614,7 @@ mkdir -p -- "$STAGE/filebeat"
 cat > "$STAGE/filebeat/compose.yaml" <<'OBSERVABILITY_FILE_21_END'
 services:
   filebeat:
-    image: docker.arvancloud.ir/beats/filebeat:9.6.0
+    image: docker.elastic.co/beats/filebeat:9.6.0
     container_name: filebeat
     restart: unless-stopped
     user: root
@@ -687,7 +687,7 @@ mkdir -p -- "$STAGE/grafana"
 cat > "$STAGE/grafana/compose.yaml" <<'OBSERVABILITY_FILE_27_END'
 services:
   grafana:
-    image: docker.arvancloud.ir/grafana/grafana:13.4.0-ubuntu
+    image: grafana/grafana:13.4.0-ubuntu
     container_name: grafana
     restart: unless-stopped
     network_mode: host
@@ -723,7 +723,7 @@ mkdir -p -- "$STAGE/node-exporter"
 cat > "$STAGE/node-exporter/compose.yaml" <<'OBSERVABILITY_FILE_31_END'
 services:
   node-exporter:
-    image: docker.arvancloud.ir/prom/node-exporter:v1.13.1
+    image: prom/node-exporter:v1.13.1
     container_name: node-exporter
     restart: unless-stopped
     network_mode: host
@@ -1202,7 +1202,7 @@ mkdir -p -- "$STAGE/prometheus"
 cat > "$STAGE/prometheus/compose.yaml" <<'OBSERVABILITY_FILE_36_END'
 services:
   prometheus:
-    image: docker.arvancloud.ir/prom/prometheus:v3.13.7
+    image: prom/prometheus:v3.13.7
     container_name: prometheus
     restart: unless-stopped
     network_mode: host
@@ -1255,7 +1255,7 @@ mkdir -p -- "$STAGE/uptime-kuma"
 cat > "$STAGE/uptime-kuma/compose.yaml" <<'OBSERVABILITY_FILE_40_END'
 services:
   uptime-kuma:
-    image: docker.arvancloud.ir/louislam/uptime-kuma:2
+    image: louislam/uptime-kuma:2
     container_name: uptime-kuma
     restart: unless-stopped
     network_mode: host
