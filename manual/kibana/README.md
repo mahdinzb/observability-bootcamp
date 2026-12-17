@@ -1,3 +1,5 @@
+<div dir="rtl" align="right">
+
 # Kibana — فصل ۸ و ۹
 
 Kibana رابط کار با داده‌های Elasticsearch است. در این دوره برای Discover، KQL، ساخت یک Visualization ساده و APM استفاده می‌شود.
@@ -5,6 +7,10 @@ Kibana رابط کار با داده‌های Elasticsearch است. در این 
 ## راه‌اندازی
 
 ابتدا [Elasticsearch](../elasticsearch/) باید آماده باشد.
+
+</div>
+
+<div dir="ltr" align="left">
 
 ```bash
 cd /opt/observability-bootcamp/manual/kibana
@@ -16,6 +22,10 @@ sudo docker compose logs --tail=80
 curl -fsS http://127.0.0.1:5601/api/status
 ```
 
+</div>
+
+<div dir="rtl" align="right">
+
 `docker.elastic.co/kibana/kibana:9.6.0` با نسخه Elastic یکسان است؛ `ELASTICSEARCH_HOSTS` نام سرویس در شبکه bridge مشترک observability است. `mem_limit: 2g` و پورت 5601 روی همه رابط‌های IPv4 VM منتشر می‌شود. پس از چند دقیقه وضعیت API باید available شود. از لپ‌تاپ در شبکه خصوصی `http://VM_IP:5601` را باز کنید.
 
 ## Discover، پس از شروع Filebeat
@@ -26,6 +36,10 @@ curl -fsS http://127.0.0.1:5601/api/status
 4. ستون‌های `service.name`، `log.level`، `message`، `http.request.id` و `http.response.status_code` را اضافه کنید.
 5. KQL را در نوار جست‌وجو امتحان کنید:
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```text
 service.name: "checkout-demo"
 log.level: "error"
@@ -33,6 +47,10 @@ http.response.status_code: 503
 http.request.id: "REPLACE_WITH_REQUEST_ID"
 service.name: "checkout-demo" and log.level: "error"
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 برای یک Request ID، رویدادهای دریافت، علت مصنوعی خطا و پایان را به ترتیب Timestamp ببینید. KQL برای فیلتر است، با Query DSL Elasticsearch فرق دارد.
 
@@ -50,3 +68,5 @@ service.name: "checkout-demo" and log.level: "error"
 مستندات: [Discover](https://www.elastic.co/docs/explore-analyze/discover) · [KQL](https://www.elastic.co/docs/reference/query-languages/kql) · [Lens](https://www.elastic.co/docs/explore-analyze/visualize/lens)
 
 > توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).
+
+</div>

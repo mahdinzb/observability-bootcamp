@@ -1,3 +1,5 @@
+<div dir="rtl" align="right">
+
 # Observability Bootcamp
 
 محیط lab عملی دوره ۲۰ ساعته Observability برای کارآموزان و نیروهای Junior DevOps/SRE.
@@ -36,6 +38,10 @@
 
 ## معماری ساده
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```mermaid
 flowchart LR
   N[Node Exporter :9100] -->|scrape| P[Prometheus :9090]
@@ -54,9 +60,17 @@ flowchart LR
   E --> KB[Kibana :5601]
 ```
 
+</div>
+
+<div dir="rtl" align="right">
+
 فلش‌های Metrics جریان داده را نشان می‌دهند؛ در عمل Prometheus از targetها داده را Pull می‌کند و Grafana از Prometheus کوئری می‌زند. در Logging، Filebeat فایل را می‌خواند و در Elasticsearch می‌نویسد. در Tracing، Agentها به APM Server ارسال می‌کنند.
 
 ## روش خودکار
+
+</div>
+
+<div dir="ltr" align="left">
 
 ```bash
 git clone https://github.com/mahdinzb/observability-bootcamp.git
@@ -76,9 +90,17 @@ sudo /opt/observability-lab/labctl.sh up 9
 sudo /opt/observability-lab/labctl.sh test 9
 ```
 
+</div>
+
+<div dir="rtl" align="right">
+
 اگر فقط می‌خواهید فایل‌های تولیدی را مشاهده کنید: `bash setup-observability-lab.sh --files-only --base-dir /tmp/observability-preview`. گزینه‌های دیگر و محدودیت‌ها در `--help` مستند شده‌اند. دستور `--start` کل stack را بالا می‌آورد؛ برای یادگیری پیشنهاد نمی‌شود.
 
 ## روش دستی (پیشنهاد دوره)
+
+</div>
+
+<div dir="ltr" align="left">
 
 ```bash
 sudo mkdir /opt/observability-bootcamp
@@ -86,6 +108,10 @@ sudo chown "$(id -u):$(id -g)" /opt/observability-bootcamp
 git clone https://github.com/mahdinzb/observability-bootcamp.git /opt/observability-bootcamp
 cd /opt/observability-bootcamp/manual
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 دستورهای بالا فقط برای مسیر جدید هستند؛ اگر پوشه از قبل وجود دارد، mkdir/chown/clone را اجرا نکنید و از clone موجود استفاده کنید. می‌توانید در home کاربر هم clone کنید و مسیر نمونه‌ها را مطابق آن تغییر دهید. در [راهنمای کامل اجرای دستی](manual/README.md) مراحل پیش‌نیاز، شبکه و مسیر اجرای هر ابزار را دنبال کنید. برای هر Compose یک دستور مستقل `sudo docker compose up -d` داخل پوشه مربوطه خواهید داشت. دموها با `--build` ساخته می‌شوند. نیازی به اجرای اسکریپت کلی ندارید.
 
@@ -119,3 +145,5 @@ cd /opt/observability-bootcamp/manual
 - برای توقف از `docker compose stop` در پوشه ابزار استفاده کنید. `docker compose down -v` داده Volume را حذف می‌کند و در روند عادی لازم نیست.
 - اگر محدودیت شبکه دارید، Mirror معتبر را بر اساس سیاست سازمان/محیط خود تنظیم کنید؛ این ریپو تنظیمات Docker daemon/DNS را تغییر نمی‌دهد.
 - داشبوردها، Ruleها و Monitorها عمداً آماده نشده‌اند تا خود دانشجو آن‌ها را در فصل‌های مربوطه بسازد.
+
+</div>

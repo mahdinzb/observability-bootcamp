@@ -1,3 +1,5 @@
+<div dir="rtl" align="right">
+
 # APM Server — فصل ۹
 
 Agentهای APM داخل اپلیکیشن، اطلاعات Transaction، Span، Error و متریک‌های APM را به APM Server می‌فرستند. APM Server آن‌ها را دریافت می‌کند و در Elasticsearch می‌نویسد؛ Kibana اطلاعات را نمایش می‌دهد.
@@ -8,6 +10,10 @@ Elasticsearch و Kibana فصل ۸ در حال اجرا، شبکه observability 
 
 ## اجرا
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```bash
 cd /opt/observability-bootcamp/manual/apm-server
 sudo docker compose config --quiet
@@ -17,6 +23,10 @@ sudo docker compose ps
 sudo docker compose logs --tail=80 apm-server
 curl -i http://127.0.0.1:8200/
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 ایمیج `docker.elastic.co/apm/apm-server:9.6.0` است. در کانتینر روی 0.0.0.0:8200 گوش می‌دهد تا سایر کانتینرهای همان شبکه به آن برسند؛ پورت میزبان روی `0.0.0.0:8200` منتشر شده و در شبکه خصوصی با `http://VM_IP:8200` قابل دسترسی است. نام `apm-server:8200` از داخل شبکه برای Agentها معتبر است. خروجی به `http://elasticsearch:9200` است. `-E` برای override تنظیمات و `-e` برای ارسال Logs به stderr است.
 
@@ -30,10 +40,18 @@ curl -i http://127.0.0.1:8200/
 
 پاسخ 200 به / نشان‌دهنده listener است، نه تضمین ذخیره‌سازی trace. [APM Demo](../apm-demo/) را اجرا و درخواست بسازید، سپس:
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```bash
 curl -fsS 'http://127.0.0.1:9200/_data_stream/traces-apm-*?pretty'
 curl -fsS 'http://127.0.0.1:9200/traces-apm-*/_count?pretty'
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 کمی صبر کنید تا agent گزارش را batch کند و داده index/refresh شود. در Kibana → Observability → APM / Applications → Services، سرویس Order و Payment را مشاهده کنید. ممکن است برچسب منو در نسخه‌های مختلف تغییر کند.
 
@@ -47,3 +65,5 @@ curl -fsS 'http://127.0.0.1:9200/traces-apm-*/_count?pretty'
 مستندات: [Standalone APM Server](https://www.elastic.co/docs/solutions/observability/apm/apm-server/binary) · [APM v9 changes](https://www.elastic.co/docs/solutions/observability/apm/upgrade-to-version-9)
 
 > توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).
+
+</div>

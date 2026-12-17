@@ -1,8 +1,14 @@
+<div dir="rtl" align="right">
+
 # Checkout Metrics — فصل‌های ۵، ۶ و ۷
 
 این اپلیکیشن Python کوچک، یک درخواست پرداخت فروشگاه را شبیه‌سازی می‌کند؛ بدون دیتابیس و وابستگی خارجی Python. امکان ساخت ترافیک موفق، کند، خطا و صف وجود دارد. کد `app.py`، Dockerfile و Compose جزو ریپو هستند.
 
 ## اجرا
+
+</div>
+
+<div dir="ltr" align="left">
 
 ```bash
 cd /opt/observability-bootcamp/manual/checkout-metrics
@@ -11,6 +17,10 @@ sudo docker compose up -d --build
 sudo docker compose ps
 curl -i http://127.0.0.1:8082/health
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 پورت VM برابر 8082 است و به 8080 داخل کانتینر map شده. نام سرویس Compose برابر `checkout-demo` و نام کانتینر `checkout-metrics` است. لاگ‌های این instance در `./logs/demo.ndjson` قرار می‌گیرند و جدا از فصل Logging هستند. مسیرها نسبی‌اند. اگر Docker پوشه logs را ساخت، دسترسی فایل را متناسب با user میزبان بررسی کنید.
 
@@ -24,6 +34,10 @@ curl -i http://127.0.0.1:8082/health
 | /checkout/fail | 503 | خطای مصنوعی پرداخت |
 | /metrics | 200 متن Prometheus | جمع‌آوری متریک |
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```bash
 curl -i http://127.0.0.1:8082/checkout
 curl -i http://127.0.0.1:8082/checkout/fail
@@ -31,9 +45,17 @@ curl -i http://127.0.0.1:8082/checkout/slow
 curl -fsS http://127.0.0.1:8082/metrics
 ```
 
+</div>
+
+<div dir="rtl" align="right">
+
 چهار Worker slot داریم؛ بیشتر از چهار درخواست هم‌زمان وارد صف می‌شوند. مدت‌های بالا تاخیر مصنوعی هستند، نه SLA واقعی. ID درخواست در header `X-Request-ID` وجود دارد اما عمداً Label متریک نیست.
 
 ## ساخت داده برای Golden Signals
+
+</div>
+
+<div dir="ltr" align="left">
 
 ```bash
 for i in {1..15}; do
@@ -44,6 +66,10 @@ done
 # تنها در VM lab؛ حدود ۴۰ ثانیه بار کنترل‌شده
 seq 1 80 | xargs -P 8 -I{} curl -fsS --max-time 20 -o /dev/null http://127.0.0.1:8082/checkout/slow
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 | Golden Signal | متریک / Query |
 | --- | --- |
@@ -66,3 +92,5 @@ seq 1 80 | xargs -P 8 -I{} curl -fsS --max-time 20 -o /dev/null http://127.0.0.1
 ## دسترسی از لپ‌تاپ
 
 روی شبکه خصوصی ایزوله، آدرس `http://VM_IP:8082/health` قابل استفاده است؛ داخل VM دستورات curl همچنان با loopback اجرا می‌شوند. [راهنمای شبکه](../README.md).
+
+</div>

@@ -1,3 +1,5 @@
+<div dir="rtl" align="right">
+
 # Incident Management — فصل ۱۰
 
 تمرین جمع‌بندی: یک فروشگاه آزمایشی داریم که در حالت normal سالم است ولی برخی سفارش‌ها خطا می‌دهند یا کند می‌شوند. هدف، پیدا کردن نشانه‌ها، محدود کردن دامنه مشکل، اقدام کنترل‌شده و ارائه گزارش مستند است؛ نه حفظ کردن ابزار.
@@ -6,11 +8,19 @@
 
 از VM lab و با Checkout Metrics آماده:
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```bash
 curl -i http://127.0.0.1:8082/health
 curl -i http://127.0.0.1:8082/checkout
 curl -i http://127.0.0.1:8082/checkout/fail
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 - تفاوت availability endpoint و رفتار مسیر واقعی.
 - در Grafana نرخ درخواست و Error rate را ببینید؛ از زمان مشاهده و بازه واقعی یادداشت بردارید.
@@ -19,10 +29,18 @@ curl -i http://127.0.0.1:8082/checkout/fail
 
 ## سناریو ۲: کندی سرویس وابسته
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```bash
 curl -i http://127.0.0.1:8081/order/slow
 curl -i http://127.0.0.1:8081/order/fail
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 در APM با trace ID مسیر Order → Payment را پیدا کنید. وضعیت HTTP، زمان transaction/span، log مرتبط و خطای dependency را کنار هم قرار دهید. فرق symptom (کندی Order) و cause (در این مثال تأخیر مصنوعی Payment) را توضیح دهید.
 
@@ -30,12 +48,20 @@ curl -i http://127.0.0.1:8081/order/fail
 
 فقط روی همین محیط lab و با Checkout Metrics فعال، از پوشه checkout-metrics:
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```bash
 sudo docker compose stop checkout-demo
 # Kuma Down و Prometheus up=0 را پس از زمان check/scrape مشاهده کنید.
 sudo docker compose start checkout-demo
 curl -i http://127.0.0.1:8082/health
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 بعد از بازیابی، وضعیت target/monitor، درخواست واقعی و نمودارها را دوباره بررسی کنید. اگر alert resolved نیست، Evaluation interval، پنجره Query و pending/keep-firing را بررسی کنید.
 
@@ -53,6 +79,10 @@ Junior لازم نیست همه مشکل‌ها را خودش حل کند. مح�
 
 ## قالب Postmortem بدون سرزنش
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```markdown
 # Incident: [عنوان]
 - تاریخ/بازه و محیط:
@@ -66,4 +96,10 @@ Junior لازم نیست همه مشکل‌ها را خودش حل کند. مح�
 - Action items: کار، مالک، تاریخ پیگیری:
 ```
 
+</div>
+
+<div dir="rtl" align="right">
+
 در مورد مسئله واقعی، از فرضیه‌های بدون شاهد و مقصر دانستن افراد پرهیز کنید. برای AI فقط داده مصنوعی یا پاک‌سازی‌شده ارسال کنید؛ خروجی پیشنهادی را با مستندات رسمی بررسی و ابتدا در lab تست کنید.
+
+</div>

@@ -1,3 +1,5 @@
+<div dir="rtl" align="right">
+
 # Uptime Kuma — پایان فصل ۵
 
 Kuma با درخواست HTTP دوره‌ای از بیرونِ سرویس بررسی می‌کند Endpoint در دسترس است یا نه. Prometheus عمدتاً داده متریک را scrape می‌کند؛ Kuma در کنار آن برای availability ساده و نمایش تاریخچه downtime مفید است.
@@ -5,6 +7,10 @@ Kuma با درخواست HTTP دوره‌ای از بیرونِ سرویس بر�
 ## اجرا
 
 ابتدا [Checkout Metrics](../checkout-metrics/) را بالا بیاورید.
+
+</div>
+
+<div dir="ltr" align="left">
 
 ```bash
 cd /opt/observability-bootcamp/manual/uptime-kuma
@@ -14,6 +20,10 @@ sudo docker compose up -d
 sudo docker compose ps
 curl -fsS http://127.0.0.1:3001/ >/dev/null
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 - ایمیج `louislam/uptime-kuma:2` (tag شاخه ۲ متحرک است؛ نسخه دقیق آزمایش‌شده را برای تکرار ضبط ثبت کنید).
 - `network_mode: host`: دسترسی به Checkout روی loopback میزبان، بدون تغییر انتشار پورت برنامه.
@@ -39,12 +49,20 @@ curl -fsS http://127.0.0.1:3001/ >/dev/null
 
 ## تمرین قطع و بازیابی
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```bash
 cd ../checkout-metrics
 sudo docker compose stop checkout-demo
 # حداقل یک یا چند دوره چک، مطابق retry تنظیم‌شده صبر کنید.
 sudo docker compose start checkout-demo
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 در UI وضعیت DOWN و سپس UP و تاریخچه Incident را بررسی کنید. برای نشان دادن API error، می‌توان یک Monitor موقت روی `/checkout/fail` ساخت؛ انتظار پاسخ 503 است. پس از تمرین Monitor نمونه را غیرفعال کنید. از routeهای مصنوعی برای تمرین استفاده کنید.
 
@@ -58,3 +76,5 @@ sudo docker compose start checkout-demo
 مستندات: [Uptime Kuma](https://github.com/louislam/uptime-kuma) · [Environment variables](https://github.com/louislam/uptime-kuma/wiki/Environment-Variables)
 
 > توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).
+
+</div>

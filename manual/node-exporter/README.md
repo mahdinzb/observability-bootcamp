@@ -1,8 +1,14 @@
+<div dir="rtl" align="right">
+
 # Node Exporter — فصل ۵
 
 هدف این ابزار Export کردن متریک‌های Linux میزبان (CPU، RAM، Disk، Network و ...) در قالب Prometheus است. خود Exporter داده تاریخی یا داشبورد ندارد.
 
 ## راه‌اندازی
+
+</div>
+
+<div dir="ltr" align="left">
 
 ```bash
 cd /opt/observability-bootcamp/manual/node-exporter
@@ -13,6 +19,10 @@ sudo docker compose ps
 curl -fsS http://127.0.0.1:9100/metrics | head -30
 curl -fsS http://127.0.0.1:9100/metrics | grep '^node_memory_MemAvailable_bytes'
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 ## نکات Compose
 
@@ -27,11 +37,19 @@ curl -fsS http://127.0.0.1:9100/metrics | grep '^node_memory_MemAvailable_bytes'
 
 در `../prometheus/prometheus.yml` باید Job زیر موجود باشد (نسخه کامل آن را دارد):
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```yaml
   - job_name: node
     static_configs:
       - targets: ["127.0.0.1:9100"]
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 در UI Prometheus، `up{job="node"}` باید 1 باشد. چند metric نمونه:
 
@@ -49,3 +67,5 @@ curl -fsS http://127.0.0.1:9100/metrics | grep '^node_memory_MemAvailable_bytes'
 مستندات: [node_exporter](https://github.com/prometheus/node_exporter#docker)
 
 > توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).
+
+</div>

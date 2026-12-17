@@ -1,3 +1,5 @@
+<div dir="rtl" align="right">
+
 # Prometheus — فصل ۵
 
 Prometheus متریک‌ها را با Pull دوره‌ای جمع می‌کند، با Timestamp و Label ذخیره می‌کند و با PromQL در اختیارتان می‌گذارد.
@@ -14,6 +16,10 @@ Prometheus متریک‌ها را با Pull دوره‌ای جمع می‌کند
 
 از پوشه همین ابزار:
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```bash
 cd /opt/observability-bootcamp/manual/prometheus
 sudo docker compose config --quiet
@@ -24,7 +30,15 @@ curl -fsS http://127.0.0.1:9090/-/ready
 sudo docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
 ```
 
+</div>
+
+<div dir="rtl" align="right">
+
 برای اجرای مرحله‌ای از self-scrape، قبل از اولین start نسخه کامل را پشتیبان بگیرید. اگر فایل را قبلاً تغییر داده‌اید، از اسم پشتیبان جدید استفاده کنید:
+
+</div>
+
+<div dir="ltr" align="left">
 
 ```bash
 cp -n prometheus.yml prometheus.full.yml.bak
@@ -32,7 +46,15 @@ cp prometheus.initial.yml prometheus.yml
 sudo docker compose up -d
 ```
 
+</div>
+
+<div dir="rtl" align="right">
+
 پس از بالا آمدن [Node Exporter](../node-exporter/) و [Checkout Metrics](../checkout-metrics/) jobهای زیر را به همان فهرست `scrape_configs` اضافه کنید (یا نسخه کامل پشتیبان را بعد از مقایسه برگردانید):
+
+</div>
+
+<div dir="ltr" align="left">
 
 ```yaml
   - job_name: node
@@ -43,12 +65,24 @@ sudo docker compose up -d
       - targets: ["127.0.0.1:8082"]
 ```
 
+</div>
+
+<div dir="rtl" align="right">
+
 `scrape_interval: 15s` به معنی فاصله جمع‌آوری نمونه‌ها است؛ `job_name` نام گروه هدف و `static_configs` لیست مقصدها است. مسیر scrape پیش‌فرض `/metrics` است. مراقب indent در YAML باشید.
+
+</div>
+
+<div dir="ltr" align="left">
 
 ```bash
 sudo docker compose run --rm --no-deps --entrypoint promtool prometheus check config /etc/prometheus/prometheus.yml
 sudo docker compose up -d --force-recreate prometheus
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 بازسازی کنترل‌شده باعث می‌شود حتی اگر ادیتور فایل را با inode جدید ذخیره کرده باشد کانتینر فایل جدید را ببیند؛ Volume تاریخچه حفظ می‌شود. در Production روش reload را مطابق معماری خود انتخاب کنید.
 
@@ -56,12 +90,20 @@ sudo docker compose up -d --force-recreate prometheus
 
 از لپ‌تاپ در شبکه خصوصی وارد `http://VM_IP:9090` شوید و در Targets وضعیت هدف‌ها را بررسی کنید. Jobهایی که هنوز ابزارشان اجرا نشده DOWN هستند. با اجرای هر target و گذشت یک یا چند scrape، باید UP شود.
 
+</div>
+
+<div dir="ltr" align="left">
+
 ```promql
 up
 up{job="node"}
 node_memory_MemAvailable_bytes
 rate(node_cpu_seconds_total{mode="idle"}[5m])
 ```
+
+</div>
+
+<div dir="rtl" align="right">
 
 ## تمرین مقدماتی PromQL
 
@@ -88,3 +130,5 @@ rate(node_cpu_seconds_total{mode="idle"}[5m])
 مستندات: [Installation](https://prometheus.io/docs/prometheus/latest/installation/) · [Configuration](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) · [PromQL functions](https://prometheus.io/docs/prometheus/latest/querying/functions/)
 
 > توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).
+
+</div>
