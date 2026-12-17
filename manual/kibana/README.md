@@ -1,16 +1,10 @@
-<div dir="rtl" align="right">
+# Kibana — Chapters 8 and 9
 
-# Kibana — فصل ۸ و ۹
+Kibana is the interface for working with Elasticsearch data. This course uses Discover, KQL, a simple visualization, and APM.
 
-Kibana رابط کار با داده‌های Elasticsearch است. در این دوره برای Discover، KQL، ساخت یک Visualization ساده و APM استفاده می‌شود.
+## Startup
 
-## راه‌اندازی
-
-ابتدا [Elasticsearch](../elasticsearch/) باید آماده باشد.
-
-</div>
-
-<div dir="ltr" align="left">
+[Elasticsearch](../elasticsearch/) must be ready first.
 
 ```bash
 cd /opt/observability-bootcamp/manual/kibana
@@ -22,23 +16,15 @@ sudo docker compose logs --tail=80
 curl -fsS http://127.0.0.1:5601/api/status
 ```
 
-</div>
+`docker.elastic.co/kibana/kibana:9.6.0` matches the Elasticsearch version. `ELASTICSEARCH_HOSTS` uses the service name on the shared observability bridge network. The container uses `mem_limit: 2g`, and port 5601 is published on all VM IPv4 interfaces. After a few minutes, the API status should be available. Open `http://VM_IP:5601` from your laptop on the private network.
 
-<div dir="rtl" align="right">
+## Discover after starting Filebeat
 
-`docker.elastic.co/kibana/kibana:9.6.0` با نسخه Elastic یکسان است؛ `ELASTICSEARCH_HOSTS` نام سرویس در شبکه bridge مشترک observability است. `mem_limit: 2g` و پورت 5601 روی همه رابط‌های IPv4 VM منتشر می‌شود. پس از چند دقیقه وضعیت API باید available شود. از لپ‌تاپ در شبکه خصوصی `http://VM_IP:5601` را باز کنید.
-
-## Discover، پس از شروع Filebeat
-
-1. [Checkout Logging](../checkout-logging/) و [Filebeat](../filebeat/) را اجرا کنید و حداقل چند درخواست موفق و ناموفق بزنید.
-2. در Discover یک Data View با pattern `filebeat-*` بسازید و `@timestamp` را به عنوان Time field انتخاب کنید.
-3. بازه زمانی Last 15 minutes و Refresh را بررسی کنید.
-4. ستون‌های `service.name`، `log.level`، `message`، `http.request.id` و `http.response.status_code` را اضافه کنید.
-5. KQL را در نوار جست‌وجو امتحان کنید:
-
-</div>
-
-<div dir="ltr" align="left">
+1. Start [Checkout Logging](../checkout-logging/) and [Filebeat](../filebeat/), and generate several successful and failed requests.
+2. In Discover, create a data view using the pattern `filebeat-*` and select `@timestamp` as the time field.
+3. Check the Last 15 minutes time range and refresh.
+4. Add the columns `service.name`, `log.level`, `message`, `http.request.id`, and `http.response.status_code`.
+5. Try KQL in the search bar:
 
 ```text
 service.name: "checkout-demo"
@@ -48,25 +34,19 @@ http.request.id: "REPLACE_WITH_REQUEST_ID"
 service.name: "checkout-demo" and log.level: "error"
 ```
 
-</div>
+For one request ID, read the received, synthetic failure, and completed events in timestamp order. KQL is used for filtering and differs from Elasticsearch Query DSL.
 
-<div dir="rtl" align="right">
+## Simple visualization
 
-برای یک Request ID، رویدادهای دریافت، علت مصنوعی خطا و پایان را به ترتیب Timestamp ببینید. KQL برای فیلتر است، با Query DSL Elasticsearch فرق دارد.
+In Visualize Library → Lens (or Discover → Visualize), select the filebeat-* data view. Create a count chart over time, and compare using a breakdown by `log.level` or a filter for status 503. The goal is to see the error trend, not design a complex dashboard. In the next APM chapter, use Applications/Services.
 
-## Visualization ساده
+## Troubleshooting
 
-در Visualize Library → Lens (یا از Discover → Visualize)، Data View را روی filebeat-* قرار دهید. نمودار Count روی محور زمان بسازید و با Breakdown بر اساس `log.level` یا filter عدد 503 مقایسه کنید. هدف دیدن روند خطا، نه طراحی پیچیده Dashboard است. در APM فصل بعد از Applications/Services استفاده کنید.
+- Server not ready yet: check Kibana logs, Elasticsearch health, network, and allow sufficient startup time.
+- Empty Discover: run `curl .../filebeat-*/_count` from the VM (quote the URL), and check data view, KQL, timestamp, and time range.
+- Data stream count differs from Discover: check filters and time range; index refresh may introduce a short delay.
+- `sudo docker compose stop` safely stops the service; saved objects are stored in Elasticsearch.
 
-## عیب‌یابی
+Documentation: [Discover](https://www.elastic.co/docs/explore-analyze/discover) · [KQL](https://www.elastic.co/docs/reference/query-languages/kql) · [Lens](https://www.elastic.co/docs/explore-analyze/visualize/lens)
 
-- Server not ready yet: Logs Kibana، health Elastic، شبکه و انتظار کافی.
-- Discover خالی: `curl .../filebeat-*/_count` از VM (URL را quote کنید)، Data View، KQL، Timestamp و time range.
-- شمارش Data Stream با ظاهر Discover متفاوت: filter/time range را بررسی کنید؛ refresh indexing ممکن است کمی تأخیر داشته باشد.
-- `sudo docker compose stop` توقف امن؛ Saved Objects در Elasticsearch هستند.
-
-مستندات: [Discover](https://www.elastic.co/docs/explore-analyze/discover) · [KQL](https://www.elastic.co/docs/reference/query-languages/kql) · [Lens](https://www.elastic.co/docs/explore-analyze/visualize/lens)
-
-> توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).
-
-</div>
+> Replace `VM_IP` with the VM's private IPv4 address. Run only on an isolated lab network. See the [access and loopback guide](../README.md).

@@ -1,14 +1,8 @@
-<div dir="rtl" align="right">
+# Node Exporter — Chapter 5
 
-# Node Exporter — فصل ۵
+Node Exporter exposes Linux host metrics (CPU, RAM, disk, network, and more) in Prometheus format. The exporter itself does not store historical data or provide dashboards.
 
-هدف این ابزار Export کردن متریک‌های Linux میزبان (CPU، RAM، Disk، Network و ...) در قالب Prometheus است. خود Exporter داده تاریخی یا داشبورد ندارد.
-
-## راه‌اندازی
-
-</div>
-
-<div dir="ltr" align="left">
+## Startup
 
 ```bash
 cd /opt/observability-bootcamp/manual/node-exporter
@@ -20,26 +14,18 @@ curl -fsS http://127.0.0.1:9100/metrics | head -30
 curl -fsS http://127.0.0.1:9100/metrics | grep '^node_memory_MemAvailable_bytes'
 ```
 
-</div>
+## Compose configuration
 
-<div dir="rtl" align="right">
+- Image: `prom/node-exporter:v1.13.1`.
+- `network_mode: host`: accesses the VM network and listens on `0.0.0.0:9100`. From your laptop, use `http://VM_IP:9100/metrics`.
+- `pid: host`: uses the host process namespace for host data collection.
+- `/:/host:ro,rslave`: mounts the host filesystem read-only at /host; rslave propagates host submount changes into the container.
+- `--path.rootfs=/host`: tells the exporter where the host root filesystem is accessible.
+- This setup is for native Docker Engine on a Linux VM, not rootless Docker or Docker Desktop. Do not grant such access to untrusted containers.
 
-## نکات Compose
+## Connect to Prometheus
 
-- ایمیج: `prom/node-exporter:v1.13.1`.
-- `network_mode: host`: شبکه VM را مشاهده می‌کند و روی `0.0.0.0:9100` گوش می‌دهد. از لپ‌تاپ `http://VM_IP:9100/metrics` قابل دسترسی است.
-- `pid: host`: namespace فرایندهای میزبان، برای هدف جمع‌آوری داده host.
-- `/:/host:ro,rslave`: فایل‌سیستم میزبان در مسیر /host به‌صورت خواندنی mount می‌شود؛ rslave تغییرات mount زیرشاخه‌ها را از host به container منتقل می‌کند.
-- `--path.rootfs=/host`: به exporter می‌گوید root میزبان از کجا قابل مشاهده است.
-- این شیوه برای Docker Engine واقعی روی Linux VM است، نه Rootless/Desktop؛ به کانتینرهای ناشناخته چنین دسترسی ندهید.
-
-## اتصال به Prometheus
-
-در `../prometheus/prometheus.yml` باید Job زیر موجود باشد (نسخه کامل آن را دارد):
-
-</div>
-
-<div dir="ltr" align="left">
+The following job must exist in `../prometheus/prometheus.yml` (it is included in the full configuration):
 
 ```yaml
   - job_name: node
@@ -47,25 +33,19 @@ curl -fsS http://127.0.0.1:9100/metrics | grep '^node_memory_MemAvailable_bytes'
       - targets: ["127.0.0.1:9100"]
 ```
 
-</div>
+In the Prometheus UI, `up{job="node"}` should be 1. Example metrics:
 
-<div dir="rtl" align="right">
+- `node_cpu_seconds_total`: counter of CPU time in seconds per mode and CPU.
+- `node_memory_MemAvailable_bytes`: gauge of available memory (not just free memory).
+- `node_filesystem_avail_bytes`: available filesystem capacity; check the filesystem type and mount point when analyzing it.
+- `node_network_receive_bytes_total`: counter of received bytes; its rate is bytes per second.
 
-در UI Prometheus، `up{job="node"}` باید 1 باشد. چند metric نمونه:
+## Observe an outage and recovery
 
-- `node_cpu_seconds_total`: Counter زمان CPU بر حسب ثانیه برای mode/CPU.
-- `node_memory_MemAvailable_bytes`: Gauge حافظه در دسترس (فقط Free نیست).
-- `node_filesystem_avail_bytes`: فضای قابل استفاده filesystem؛ هنگام تحلیل نوع و mountpoint را بررسی کنید.
-- `node_network_receive_bytes_total`: Counter بایت ورودی؛ rate آن نرخ بایت در ثانیه است.
+Only in this lab, run `sudo docker compose stop`. Observe the job status after one or more scrapes. Restart it with `sudo docker compose start` and confirm it returns to UP. Prometheus stores its history separately; stopping the exporter does not delete historical metrics.
 
-## نمایش قطع و بازیابی
+If a target is DOWN, check logs, port 9100, the listener, and the target address configured in Prometheus.
 
-فقط روی همین محیط lab، `sudo docker compose stop` را اجرا کنید. پس از یک یا چند scrape وضعیت Job را مشاهده کنید. با `sudo docker compose start` دوباره آن را UP کنید. تاریخچه Prometheus جداست و توقف exporter تاریخچه را پاک نمی‌کند.
+Documentation: [node_exporter](https://github.com/prometheus/node_exporter#docker)
 
-اگر target DOWN است، Logs، port 9100، listener و آدرس تنظیم‌شده در Prometheus را بررسی کنید.
-
-مستندات: [node_exporter](https://github.com/prometheus/node_exporter#docker)
-
-> توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).
-
-</div>
+> Replace `VM_IP` with the VM's private IPv4 address. Run only on an isolated lab network. See the [access and loopback guide](../README.md).

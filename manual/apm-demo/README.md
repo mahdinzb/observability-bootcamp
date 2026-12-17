@@ -1,25 +1,19 @@
-<div dir="rtl" align="right">
+# APM Demo — Chapter 9
 
-# APM Demo — فصل ۹
+This educational Python/Flask application contains two services, Order API and Payment API, which communicate over HTTP. Instrumentation is already included in app.py so the course focuses on reading traces rather than programming agents.
 
-اپلیکیشن آموزشی دو سرویس Python/Flask، Order API و Payment API که با HTTP با هم صحبت می‌کنند. Instrumentation از قبل در app.py اضافه شده تا تمرکز دوره روی خواندن trace باشد نه برنامه‌نویسی Agent.
+## Files and topology
 
-## فایل‌ها و توپولوژی
+- `Dockerfile`: Python 3.12-slim, installs requirements, and runs app.py.
+- `requirements.txt`: Flask, requests, and Elastic APM Python Agent at the versions specified in the script.
+- `app.py`: behavior based on SERVICE_ROLE; generates logs, transactions, spans, and calls the second service.
+- `compose.yaml`: two containers with one build context, separate service names, and the observability network.
 
-- `Dockerfile`: Python 3.12-slim، نصب requirements و اجرای app.py.
-- `requirements.txt`: Flask، requests و Elastic APM Python Agent نسخه‌های مشخص‌شده در اسکریپت.
-- `app.py`: رفتار بر اساس SERVICE_ROLE؛ ایجاد log، Transaction/Span و call سرویس دوم.
-- `compose.yaml`: دو کانتینر با یک build context، service name مجزا و شبکه observability.
+Order is available on VM port 8081. Payment has no host port and is reachable from Order at `payment-api:8080`. Both send data to APM Server at `apm-server:8200` and write logs into the shared directory `../observability-logs`.
 
-Order در پورت 8081 روی VM در دسترس است. Payment هیچ host port ندارد و با نام `payment-api:8080` از Order قابل دسترسی است. هر دو به APM Server با نام `apm-server:8200` داده می‌فرستند و فایل لاگ را در directory مشترک `../observability-logs` می‌نویسند.
+## Start the application
 
-## راه‌اندازی
-
-ابتدا [APM Server](../apm-server/) و Logging stack را اجرا کنید. برای build به رجیستری Python و PyPI دسترسی لازم است.
-
-</div>
-
-<div dir="ltr" align="left">
+Start [APM Server](../apm-server/) and the logging stack first. Building requires access to the Python image registry and PyPI.
 
 ```bash
 cd /opt/observability-bootcamp/manual/apm-demo
@@ -30,17 +24,9 @@ sudo docker compose ps
 curl -i http://127.0.0.1:8081/health
 ```
 
-</div>
+`ELASTIC_APM_TRANSACTION_SAMPLE_RATE=1.0` captures every synthetic request in this lab; real workloads require an appropriate sampling strategy. Central configuration, request body capture, and header capture are disabled in the Dockerfile. Never include real user information in traces or logs.
 
-<div dir="rtl" align="right">
-
-`ELASTIC_APM_TRANSACTION_SAMPLE_RATE=1.0` برای ثبت کامل نمونه‌های مصنوعی lab است؛ در بار واقعی باید sampling را طراحی کرد. config مرکزی غیرفعال است و Body و Header capture طبق Dockerfile غیرفعال‌اند. هیچ اطلاعات واقعی کاربر را در trace/log وارد نکنید.
-
-## درخواست‌های آزمایشی
-
-</div>
-
-<div dir="ltr" align="left">
+## Test requests
 
 ```bash
 curl -i http://127.0.0.1:8081/order/normal
@@ -48,45 +34,29 @@ curl -i http://127.0.0.1:8081/order/slow
 curl -i http://127.0.0.1:8081/order/fail
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-| مسیر | HTTP هدف | توضیح |
+| Path | Expected HTTP status | Description |
 | --- | --- | --- |
-| /health | 200 | آماده بودن Order |
-| /order/normal | 200 | Order → Payment موفق |
-| /order/slow | 200 | Payment حدود 1.9 ثانیه تأخیر مصنوعی |
-| /order/fail | 502 | Payment عمداً 500 می‌دهد و Order آن را 502 پاسخ می‌دهد |
+| /health | 200 | Order readiness |
+| /order/normal | 200 | Successful Order → Payment call |
+| /order/slow | 200 | Synthetic delay of about 1.9 seconds in Payment |
+| /order/fail | 502 | Payment deliberately returns 500, which Order returns as 502 |
 
-پاسخ Order دارای `trace_id` است. Trace ID را ذخیره کنید و در Kibana APM دنبال کنید. یک درخواست بین چند سرویس یک trace، عملیات سطح سرویس transaction و بخش‌های کوچک‌تر مانند call HTTP یا simulate payment یک span هستند. Trace به کمک context propagation درخواست Order و Payment را مرتبط می‌کند.
+The Order response contains a `trace_id`. Save it and follow the trace in Kibana APM. A request across services is a trace; a service-level operation is a transaction; smaller operations such as an HTTP call or simulated payment are spans. Context propagation links the Order and Payment requests in the same trace.
 
-## مشاهده در Kibana
+## Explore in Kibana
 
-1. در Services، order-api و payment-api را پیدا کنید. اگر خالی است چند درخواست تکرار کنید و منتظر ingestion بمانید.
-2. در order-api → Transactions درخواست slow یا fail را انتخاب کنید.
-3. Waterfall را بخوانید؛ زمان کل Order برابر مجموع ساده‌ی همه spanها نیست و spanها ممکن است تو‌در‌تو یا هم‌زمان باشند.
-4. سهم تأخیر Payment را از زمان خود Order تفکیک کنید.
-5. Error مربوط به Payment 500 و پاسخ Order 502 را ببینید.
-6. Trace ID را در Discover با Data View `filebeat-*` فیلتر کنید:
-
-</div>
-
-<div dir="ltr" align="left">
+1. Under Services, find order-api and payment-api. If the list is empty, repeat a few requests and wait for ingestion.
+2. Open order-api → Transactions and select a slow or failed request.
+3. Read the waterfall. Total Order duration is not the simple sum of all spans, since spans can be nested or overlap.
+4. Separate the Payment delay from time spent in Order itself.
+5. Inspect the Payment 500 error and the Order 502 response.
+6. Filter by trace ID in Discover using the `filebeat-*` data view:
 
 ```text
 trace.id: "REPLACE_WITH_TRACE_ID"
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-فایل‌های زیر با همان Trace ID برای correlation قابل جست‌وجو هستند:
-
-</div>
-
-<div dir="ltr" align="left">
+The following files can be searched for the same trace ID to correlate logs:
 
 ```bash
 sudo tail -n 10 ../observability-logs/order-api.ndjson
@@ -94,24 +64,18 @@ sudo tail -n 10 ../observability-logs/payment-api.ndjson
 sudo docker compose logs --tail=80 order-api payment-api
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-برای تست اختیاری دقیق، `sudo bash ../observability-lab/labctl.sh test 9` این موارد را کنترل می‌کند: status codeهای مورد انتظار، وجود trace در Elasticsearch همراه با هر دو service.name و وجود لاگ مرتبط با Trace ID در Filebeat. این دستور درخواست آزمایشی به برنامه مصنوعی می‌فرستد.
+For an optional end-to-end check, `sudo bash ../observability-lab/labctl.sh test 9` verifies the expected status codes, a trace in Elasticsearch containing both service names, and corresponding Filebeat logs with the trace ID. It sends test requests to the synthetic application.
 
 ## Troubleshooting
 
-- خطای build: Pull پایه Python و اتصال به PyPI، فضای دیسک و dependency logs.
-- Order → 502 در mode normal: وضعیت Payment، DNS روی شبکه observability، Logs payment-api.
-- Trace ID خالی یا trace دیده نمی‌شود: log Agent/APM Server، service name/config، health Elasticsearch و بازه زمانی.
-- APM دیده می‌شود ولی log correlation خالی: Filebeat، file mount، Data View، Trace ID و time range.
-- `sudo docker compose stop` دو سرویس را متوقف می‌کند؛ فایل‌های لاگ/ES حفظ می‌شوند.
+- Build failure: check the Python base image pull, PyPI connectivity, disk space, and dependency logs.
+- Order returns 502 in normal mode: inspect Payment status, DNS on the observability network, and payment-api logs.
+- Empty trace ID or missing trace: inspect agent/APM Server logs, service name and configuration, Elasticsearch health, and time range.
+- APM data exists but log correlation is empty: check Filebeat, file mounts, data view, trace ID, and time range.
+- `sudo docker compose stop` stops both services while preserving log files and Elasticsearch data.
 
-مستندات: [Elastic APM Python Agent](https://www.elastic.co/docs/reference/apm/agents/python)
+Documentation: [Elastic APM Python Agent](https://www.elastic.co/docs/reference/apm/agents/python)
 
-## دسترسی از لپ‌تاپ
+## Access from your laptop
 
-روی شبکه خصوصی ایزوله، آدرس `http://VM_IP:8081/health` قابل استفاده است؛ داخل VM دستورات curl همچنان با loopback اجرا می‌شوند. [راهنمای شبکه](../README.md).
-
-</div>
+On an isolated private network, use `http://VM_IP:8081/health`. Curl commands inside the VM still use loopback addresses. See the [network guide](../README.md).

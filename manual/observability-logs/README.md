@@ -1,14 +1,10 @@
-<div dir="rtl" align="right">
+# Shared log directory (runtime)
 
-# دایرکتوری مشترک لاگ (Runtime)
+Only this README is tracked in Git. Running the applications creates the following files:
 
-این پوشه در Git فقط README دارد. هنگام اجرای برنامه‌ها فایل‌های زیر ساخته می‌شوند:
+- `demo.ndjson`: Checkout Logging (Chapter 8)
+- `order-api.ndjson` and `payment-api.ndjson`: APM Demo (Chapter 9)
 
-- `demo.ndjson`: Checkout Logging (فصل ۸)
-- `order-api.ndjson` و `payment-api.ndjson`: APM Demo (فصل ۹)
+The directory is mounted read-write for applications and read-only for Filebeat. With manual setup, the path is `/opt/observability-bootcamp/manual/observability-logs` (or your clone location). Automated setup uses `/opt/observability-logs` by default.
 
-Mount از دید برنامه‌ها read-write و از دید Filebeat read-only است. مسیر واقعی در روش دستی `/opt/observability-bootcamp/manual/observability-logs` (یا محل clone شما) است. در روش اسکریپت پیش‌فرض `/opt/observability-logs` است.
-
-فایل‌های runtime، credential، PII و دادهٔ واقعی را Commit نکنید. داده نمونه نیز نیاز به مدیریت حجم و نگهداری دارد. فایل‌ها عمداً در gitignore قرار دارند.
-
-</div>
+Do not commit runtime files, credentials, PII, or real data. Even sample data requires storage and retention management. Runtime files are intentionally gitignored.

@@ -1,16 +1,10 @@
-<div dir="rtl" align="right">
+# Uptime Kuma — End of Chapter 5
 
-# Uptime Kuma — پایان فصل ۵
+Kuma sends periodic HTTP requests from outside a service to check endpoint availability. Prometheus mainly scrapes metrics; alongside it, Kuma provides simple availability monitoring and downtime history.
 
-Kuma با درخواست HTTP دوره‌ای از بیرونِ سرویس بررسی می‌کند Endpoint در دسترس است یا نه. Prometheus عمدتاً داده متریک را scrape می‌کند؛ Kuma در کنار آن برای availability ساده و نمایش تاریخچه downtime مفید است.
+## Startup
 
-## اجرا
-
-ابتدا [Checkout Metrics](../checkout-metrics/) را بالا بیاورید.
-
-</div>
-
-<div dir="ltr" align="left">
+Start [Checkout Metrics](../checkout-metrics/) first.
 
 ```bash
 cd /opt/observability-bootcamp/manual/uptime-kuma
@@ -21,60 +15,46 @@ sudo docker compose ps
 curl -fsS http://127.0.0.1:3001/ >/dev/null
 ```
 
-</div>
+- Image: `louislam/uptime-kuma:2` (the major-version tag is mutable; record the exact tested version to reproduce your recording).
+- `network_mode: host`: accesses Checkout through the host's loopback interface without changing the app's published port.
+- `UPTIME_KUMA_HOST=0.0.0.0`: the web UI listens on all VM IPv4 interfaces at the standard port 3001.
+- The `kuma_data` volume stores settings, accounts, monitors, and history.
 
-<div dir="rtl" align="right">
+Open `http://VM_IP:3001` from your laptop on the private network and create the initial admin account with a unique password.
 
-- ایمیج `louislam/uptime-kuma:2` (tag شاخه ۲ متحرک است؛ نسخه دقیق آزمایش‌شده را برای تکرار ضبط ثبت کنید).
-- `network_mode: host`: دسترسی به Checkout روی loopback میزبان، بدون تغییر انتشار پورت برنامه.
-- `UPTIME_KUMA_HOST=0.0.0.0`: وب UI روی همه رابط‌های IPv4 VM و پورت استاندارد 3001.
-- Volume `kuma_data` تنظیمات، حساب‌ها، Monitor و تاریخچه را نگه می‌دارد.
-
-از لپ‌تاپ در شبکه خصوصی به `http://VM_IP:3001` متصل شوید و اولین حساب Admin را با رمز غیرتکراری بسازید.
-
-## ساخت دو Monitor
+## Create two monitors
 
 1. Add New Monitor.
-2. نوع `HTTP(s)`.
-3. نام Checkout Health و URL زیر؛ interval مثلاً 30 ثانیه.
-4. Save و وضعیت موفق را ببینید.
-5. Monitor دوم با نام Checkout Request بسازید.
+2. Select the `HTTP(s)` monitor type.
+3. Name it Checkout Health, use the URL below, and set an interval such as 30 seconds.
+4. Save and observe the successful status.
+5. Create a second monitor named Checkout Request.
 
-| نام | URL از دید Kuma |
+| Name | URL from Kuma's perspective |
 | --- | --- |
 | Checkout Health | http://127.0.0.1:8082/health |
 | Checkout Request | http://127.0.0.1:8082/checkout |
 
-در یک کانتینر bridge معمولی، 127.0.0.1 همان کانتینر می‌بود؛ اینجا چون حالت host است، loopback VM قابل دسترسی است. هر دو endpoint از برنامه‌ی یکسان هستند اما مسیرهای متفاوت را می‌سنجند.
+Inside a regular bridge-network container, 127.0.0.1 would refer to the container itself. Host networking allows Kuma to access the VM loopback interface. Both endpoints belong to the same application but check different paths.
 
-## تمرین قطع و بازیابی
-
-</div>
-
-<div dir="ltr" align="left">
+## Outage and recovery exercise
 
 ```bash
 cd ../checkout-metrics
 sudo docker compose stop checkout-demo
-# حداقل یک یا چند دوره چک، مطابق retry تنظیم‌شده صبر کنید.
+# Wait for at least one or more check intervals according to the retry settings.
 sudo docker compose start checkout-demo
 ```
 
-</div>
+Observe DOWN, then UP, and the incident history in the UI. To demonstrate API errors, create a temporary monitor for `/checkout/fail`, which is expected to return 503. Disable the sample monitor after the exercise. Use synthetic routes for practice.
 
-<div dir="rtl" align="right">
+## Troubleshooting
 
-در UI وضعیت DOWN و سپس UP و تاریخچه Incident را بررسی کنید. برای نشان دادن API error، می‌توان یک Monitor موقت روی `/checkout/fail` ساخت؛ انتظار پاسخ 503 است. پس از تمرین Monitor نمونه را غیرفعال کنید. از routeهای مصنوعی برای تمرین استفاده کنید.
+- Kuma UI unavailable: inspect logs, port 3001, network access, and the listener.
+- UI works but a monitor is DOWN: curl the same URL from the VM; check the URL, HTTP status, timeout, and retry interval.
+- A healthy UI alone does not prove that monitoring or notification delivery works.
+- For real notifications, manually configure and test a notification provider. Do not store secrets in Git.
 
-## عیب‌یابی
+Documentation: [Uptime Kuma](https://github.com/louislam/uptime-kuma) · [Environment variables](https://github.com/louislam/uptime-kuma/wiki/Environment-Variables)
 
-- Kuma UI باز نیست: Logs و پورت 3001، دسترسی شبکه و listener را بررسی کنید.
-- UI باز است ولی Monitor DOWN: از VM همان URL را curl کنید؛ نام URL و HTTP status، timeout و بازه retry را بررسی کنید.
-- تست سلامت UI به‌تنهایی به معنی موفق بودن monitor یا ارسال notification نیست.
-- برای ارسال اعلان واقعی، Notification provider را دستی تنظیم و تست کنید. Secret را در Git ذخیره نکنید.
-
-مستندات: [Uptime Kuma](https://github.com/louislam/uptime-kuma) · [Environment variables](https://github.com/louislam/uptime-kuma/wiki/Environment-Variables)
-
-> توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).
-
-</div>
+> Replace `VM_IP` with the VM's private IPv4 address. Run only on an isolated lab network. See the [access and loopback guide](../README.md).

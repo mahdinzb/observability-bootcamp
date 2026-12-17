@@ -1,46 +1,40 @@
-<div dir="rtl" align="right">
-
 # Observability Bootcamp
 
-محیط lab عملی دوره ۲۰ ساعته Observability برای کارآموزان و نیروهای Junior DevOps/SRE.
+A hands-on lab for the 20-hour Observability course, designed for interns and junior DevOps/SRE engineers.
 
-در این پروژه، یک سرویس ساده‌ی فروشگاه را مانیتور می‌کنیم، متریک‌ها را می‌خوانیم، داشبورد و هشدار می‌سازیم، لاگ‌ها را جمع‌آوری می‌کنیم و مسیر یک درخواست را بین دو سرویس دنبال می‌کنیم. تمام داده‌ها مصنوعی و ابزارها قابل اجرا با Docker Compose هستند.
+In this project, you monitor a simple online store, explore metrics, create dashboards and alerts, collect logs, and trace a request across two services. All data is synthetic, and all tools run with Docker Compose.
 
-## دو روش اجرا (یکی را انتخاب کنید)
+## Two setup methods (choose one)
 
-| روش | مناسب برای | محل فایل‌ها |
+| Method | Best for | File location |
 | --- | --- | --- |
-| [راه‌اندازی خودکار](setup-observability-lab.sh) | آماده‌سازی یک‌باره VM، یا مدرس | پیش‌فرض: پوشه‌های جدا در `/opt` |
-| [راه‌اندازی دستی](manual/README.md) | یادگیری مرحله‌به‌مرحله، بدون اجرای اسکریپت نصب | پوشه‌های مستقل در `manual/` داخل همین ریپو |
+| [Automated setup](setup-observability-lab.sh) | One-time VM preparation or instructors | Separate directories under `/opt` by default |
+| [Manual setup](manual/README.md) | Step-by-step learning without running the setup script | Independent directories under `manual/` in this repository |
 
-هر دو روش از همان ایمیج‌ها، پورت‌ها، کانفیگ‌ها و اپلیکیشن‌های دوره استفاده می‌کنند. روش دستی نیازی به اجرای اسکریپت اصلی ندارد. **این دو روش را هم‌زمان روی یک VM اجرا نکنید**؛ نام کانتینرها و پورت‌ها مشترک‌اند. اگر قبلاً روش خودکار را اجرا کرده‌اید، قبل از جابه‌جایی، وضعیت کانتینرها و Volumeهای همان نصب را بررسی کنید؛ برای جلوگیری از حذف داده، نصب قبلی را خودکار پاک نمی‌کنیم.
+Both methods use the same images, ports, configurations, and sample applications. Manual setup does not require the main script. **Do not run both methods on the same VM at the same time**: container names and ports overlap. If you have already used the automated method, inspect its containers and volumes before switching. The previous installation is not removed automatically to avoid data loss.
 
-## پیش‌نیازها
+## Prerequisites
 
-- یک VM خصوصی Ubuntu/Linux با Docker Engine اصلی Linux و Docker Compose v2 (نه Docker Desktop/Rootless).
-- پیشنهاد برای شروع کل مجموعه: ۴ vCPU، حداقل حدود ۸ GB RAM و ۲۰ GB فضای خالی؛ برای اجرای هم‌زمان Elastic و سایر ابزارها ۱۲ GB RAM و فضای بیشتر راحت‌تر است. میزان واقعی مصرف به داده‌ها و مدت کار بستگی دارد.
-- دسترسی SSH، Git، curl، Python 3 (برای ابزار کمکی اختیاری)، دسترسی به رجیستری ایمیج‌ها و PyPI برای ساخت اپلیکیشن APM.
-- محیط شخصی و ایزوله. **برای Production نیست.** امنیت Elasticsearch در این lab غیرفعال است؛ پورت‌های منتشرشده روی همه رابط‌های IPv4 ماشین (`0.0.0.0`) گوش می‌دهند تا از شبکه خصوصی قابل دسترسی باشند. فقط در شبکه ایزوله و مورد اعتماد اجرا کنید؛ پورت‌ها را به اینترنت یا شبکه غیرقابل اعتماد باز نکنید. Node Exporter نیز برای دیدن وضعیت host به فایل‌سیستم و PID namespace میزبان دسترسی خواندنی دارد.
+- A private Ubuntu/Linux VM running native Linux Docker Engine and Docker Compose v2 (not Docker Desktop or rootless Docker).
+- Recommended starting resources: 4 vCPUs, at least 8 GB of RAM, and 20 GB of free disk space. Running Elastic alongside the other tools is more comfortable with 12 GB of RAM and additional storage. Actual usage depends on data volume and runtime.
+- SSH access, Git, curl, Python 3 (for the optional helper), and access to image registries and PyPI to build the APM application.
+- An isolated, personal lab. **Not for production.** Elasticsearch security is disabled in this lab. Published ports listen on all VM IPv4 interfaces (`0.0.0.0`) for private network access. Run only on an isolated, trusted network; never expose these ports to the internet or an untrusted network. Node Exporter also has read access to the host filesystem and access to the host PID namespace.
 
-راهنمای نصب رسمی Docker: [Docker Engine on Ubuntu](https://docs.docker.com/engine/install/ubuntu/). اگر Docker از قبل نصب است آن را حذف/نصب مجدد نکنید.
+Official Docker installation guide: [Docker Engine on Ubuntu](https://docs.docker.com/engine/install/ubuntu/). If Docker is already installed, do not remove or reinstall it.
 
-## مسیر یادگیری
+## Learning path
 
-| فصل | موضوع | راهنمای عملی |
+| Chapter | Topic | Hands-on guide |
 | --- | --- | --- |
-| ۱–۴ | Monitoring / Observability، سه ستون، Golden Signals و معماری ابزارها | مطالعه و بررسی دستی Linux؛ هنوز نیازی به راه‌اندازی کل stack نیست |
-| ۵ | Prometheus، متریک زیرساخت و اپلیکیشن، Uptime Kuma | [Prometheus](manual/prometheus/)، [Node Exporter](manual/node-exporter/)، [Checkout Metrics](manual/checkout-metrics/)، [Uptime Kuma](manual/uptime-kuma/) |
-| ۶ | Grafana، Data Source، داشبوردها | [Grafana](manual/grafana/) |
-| ۷ | هشدارهای زیرساخت و اپلیکیشن، Email | [Grafana: Alerting](manual/grafana/) |
-| ۸ | Logging متمرکز، تحلیل و retention | [Elasticsearch](manual/elasticsearch/)، [Kibana](manual/kibana/)، [Checkout Logging](manual/checkout-logging/)، [Filebeat](manual/filebeat/) |
-| ۹ | APM و Distributed Tracing | [APM Server](manual/apm-server/)، [APM Demo](manual/apm-demo/) |
-| ۱۰ | Incident Management و عیب‌یابی | [تمرین نهایی](manual/incident/) |
+| 1–4 | Monitoring and Observability, three pillars, Golden Signals, and tool architecture | Study the concepts and inspect Linux manually; no need to start the full stack yet |
+| 5 | Prometheus, infrastructure and application metrics, Uptime Kuma | [Prometheus](manual/prometheus/), [Node Exporter](manual/node-exporter/), [Checkout Metrics](manual/checkout-metrics/), [Uptime Kuma](manual/uptime-kuma/) |
+| 6 | Grafana, data sources, dashboards | [Grafana](manual/grafana/) |
+| 7 | Infrastructure and application alerts, email | [Grafana: Alerting](manual/grafana/) |
+| 8 | Centralized logging, analysis, and retention | [Elasticsearch](manual/elasticsearch/), [Kibana](manual/kibana/), [Checkout Logging](manual/checkout-logging/), [Filebeat](manual/filebeat/) |
+| 9 | APM and distributed tracing | [APM Server](manual/apm-server/), [APM Demo](manual/apm-demo/) |
+| 10 | Incident management and troubleshooting | [Final exercise](manual/incident/) |
 
-## معماری ساده
-
-</div>
-
-<div dir="ltr" align="left">
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -60,27 +54,19 @@ flowchart LR
   E --> KB[Kibana :5601]
 ```
 
-</div>
+The metrics arrows show the direction of data flow. In practice, Prometheus pulls data from targets, and Grafana queries Prometheus. For logging, Filebeat reads files and writes events to Elasticsearch. For tracing, agents send data to APM Server.
 
-<div dir="rtl" align="right">
-
-فلش‌های Metrics جریان داده را نشان می‌دهند؛ در عمل Prometheus از targetها داده را Pull می‌کند و Grafana از Prometheus کوئری می‌زند. در Logging، Filebeat فایل را می‌خواند و در Elasticsearch می‌نویسد. در Tracing، Agentها به APM Server ارسال می‌کنند.
-
-## روش خودکار
-
-</div>
-
-<div dir="ltr" align="left">
+## Automated setup
 
 ```bash
 git clone https://github.com/mahdinzb/observability-bootcamp.git
 cd observability-bootcamp
 bash setup-observability-lab.sh --help
-# فقط تولید فایل‌ها در /opt، بررسی Docker، شبکه و پیش‌نیازها؛ بدون شروع کانتینر
+# Generate files under /opt and check Docker, networking, and prerequisites without starting containers
 sudo bash setup-observability-lab.sh
-# اختیاری، دریافت ایمیج‌ها و ساخت برنامه‌های نمونه
+# Optional: pull images and build sample applications
 sudo /opt/observability-lab/labctl.sh pull
-# مرحله‌ای مطابق دوره
+# Start tools chapter by chapter
 sudo /opt/observability-lab/labctl.sh up 5
 sudo /opt/observability-lab/labctl.sh test 5
 sudo /opt/observability-lab/labctl.sh up 6
@@ -90,17 +76,9 @@ sudo /opt/observability-lab/labctl.sh up 9
 sudo /opt/observability-lab/labctl.sh test 9
 ```
 
-</div>
+To preview the generated files only, run `bash setup-observability-lab.sh --files-only --base-dir /tmp/observability-preview`. Other options and limitations are documented in `--help`. The `--start` option starts the entire stack; this is not recommended when learning step by step.
 
-<div dir="rtl" align="right">
-
-اگر فقط می‌خواهید فایل‌های تولیدی را مشاهده کنید: `bash setup-observability-lab.sh --files-only --base-dir /tmp/observability-preview`. گزینه‌های دیگر و محدودیت‌ها در `--help` مستند شده‌اند. دستور `--start` کل stack را بالا می‌آورد؛ برای یادگیری پیشنهاد نمی‌شود.
-
-## روش دستی (پیشنهاد دوره)
-
-</div>
-
-<div dir="ltr" align="left">
+## Manual setup (recommended for students)
 
 ```bash
 sudo mkdir /opt/observability-bootcamp
@@ -109,17 +87,13 @@ git clone https://github.com/mahdinzb/observability-bootcamp.git /opt/observabil
 cd /opt/observability-bootcamp/manual
 ```
 
-</div>
+The commands above are for a new installation path only. If the directory already exists, skip mkdir/chown/clone and use your existing clone. You can also clone into your home directory and adjust the example paths. Follow the [complete manual setup guide](manual/README.md) for prerequisites, networking, and the startup order. Each tool has its own `sudo docker compose up -d` command, to be run inside its directory. Sample applications use `--build`. The main setup script is not required.
 
-<div dir="rtl" align="right">
+## Ports and access
 
-دستورهای بالا فقط برای مسیر جدید هستند؛ اگر پوشه از قبل وجود دارد، mkdir/chown/clone را اجرا نکنید و از clone موجود استفاده کنید. می‌توانید در home کاربر هم clone کنید و مسیر نمونه‌ها را مطابق آن تغییر دهید. در [راهنمای کامل اجرای دستی](manual/README.md) مراحل پیش‌نیاز، شبکه و مسیر اجرای هر ابزار را دنبال کنید. برای هر Compose یک دستور مستقل `sudo docker compose up -d` داخل پوشه مربوطه خواهید داشت. دموها با `--build` ساخته می‌شوند. نیازی به اجرای اسکریپت کلی ندارید.
+Connect directly from your laptop to the VM's private IP address; an SSH tunnel is not required. Run `ip -br -4 addr` on the VM and replace `VM_IP` in the table with the actual address. Curl commands run inside the VM still use `127.0.0.1`. See the [manual setup guide](manual/README.md) for loopback-only access and security guidance.
 
-## پورت‌ها و دسترسی
-
-از لپ‌تاپ مستقیماً با IP خصوصی VM وصل شوید؛ SSH tunnel لازم نیست. با `ip -br -4 addr` روی VM آدرس را پیدا کنید و در جدول به جای `VM_IP` قرار دهید. دستورات curl داخل VM همچنان از `127.0.0.1` استفاده می‌کنند. برای حالت فقط loopback و نکات امنیتی، [راهنمای دستی](manual/README.md) را ببینید.
-
-| ابزار | آدرس از لپ‌تاپ در شبکه خصوصی |
+| Tool | Address from your laptop on the private network |
 | --- | --- |
 | Prometheus | http://VM_IP:9090 |
 | Node Exporter | http://VM_IP:9100/metrics |
@@ -129,21 +103,19 @@ cd /opt/observability-bootcamp/manual
 | Elasticsearch | http://VM_IP:9200 |
 | Kibana | http://VM_IP:5601 |
 | Checkout Logging | http://VM_IP:8080/health |
-| Filebeat | بدون پورت عمومی؛ ارسال به Elasticsearch |
+| Filebeat | No public port; sends logs to Elasticsearch |
 | APM Server | http://VM_IP:8200 |
 | Order API | http://VM_IP:8081/health |
-| Payment API | فقط شبکه داخلی Docker |
+| Payment API | Docker internal network only |
 
-## به‌روزرسانی نصب قبلی
+## Updating an existing installation
 
-`git pull` فقط ریپو را به‌روز می‌کند. در روش اسکریپت، فایل‌های ایجادشده در `/opt/<tool>` مستقل هستند. اسکریپت عمداً فایل‌های تغییرکرده را overwrite نمی‌کند. از فایل‌های نصب‌شده بکاپ بگیرید و فقط آدرس bind/listener را مطابق Compose جدید اصلاح کنید؛ سپس برای سرویس مربوطه `sudo docker compose up -d` بزنید. کانفیگ‌های داخلی و Volumeها را دست نزنید. [جزئیات مهاجرت](manual/README.md).
+`git pull` updates only the repository. With automated setup, generated files in `/opt/<tool>` are separate. The script intentionally does not overwrite modified files. Back up the installed files and update only the bind/listener addresses to match the new Compose files, then run `sudo docker compose up -d` for the relevant service. Do not change internal configurations or volumes. See the [migration details](manual/README.md).
 
-## نکات ضروری
+## Important notes
 
-- نام ابزارها و نسخه‌ها مطابق اسکریپت دوره حفظ شده‌اند؛ tag اصلی Uptime Kuma متحرک است و قبل از ضبط/آزمایش نسخه دقیق آن را ثبت کنید.
-- رمز SMTP، توکن، اطلاعات کاربران یا لاگ‌های واقعی را در Git یا AI عمومی نگذارید؛ از فایل نمونه‌ی Grafana استفاده کنید.
-- برای توقف از `docker compose stop` در پوشه ابزار استفاده کنید. `docker compose down -v` داده Volume را حذف می‌کند و در روند عادی لازم نیست.
-- اگر محدودیت شبکه دارید، Mirror معتبر را بر اساس سیاست سازمان/محیط خود تنظیم کنید؛ این ریپو تنظیمات Docker daemon/DNS را تغییر نمی‌دهد.
-- داشبوردها، Ruleها و Monitorها عمداً آماده نشده‌اند تا خود دانشجو آن‌ها را در فصل‌های مربوطه بسازد.
-
-</div>
+- Tool names and versions match the course script. The main Uptime Kuma tag is mutable; record the exact version before recording or testing.
+- Never put SMTP passwords, tokens, user information, or real logs in Git or a public AI service. Use the Grafana example file.
+- Stop a tool with `docker compose stop` in its directory. `docker compose down -v` deletes volume data and is not required during normal use.
+- If your network is restricted, configure a trusted registry mirror according to your organization's or lab's policies. This repository does not modify Docker daemon or DNS settings.
+- Dashboards, alert rules, and monitors are intentionally not preconfigured so students can build them during the relevant chapters.

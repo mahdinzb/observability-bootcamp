@@ -1,14 +1,8 @@
-<div dir="rtl" align="right">
+# Checkout Metrics — Chapters 5, 6, and 7
 
-# Checkout Metrics — فصل‌های ۵، ۶ و ۷
+This small Python application simulates an online store checkout request without a database or external Python dependencies. It can generate successful, slow, failed, and queued requests. The repository includes `app.py`, the Dockerfile, and Compose configuration.
 
-این اپلیکیشن Python کوچک، یک درخواست پرداخت فروشگاه را شبیه‌سازی می‌کند؛ بدون دیتابیس و وابستگی خارجی Python. امکان ساخت ترافیک موفق، کند، خطا و صف وجود دارد. کد `app.py`، Dockerfile و Compose جزو ریپو هستند.
-
-## اجرا
-
-</div>
-
-<div dir="ltr" align="left">
+## Start the application
 
 ```bash
 cd /opt/observability-bootcamp/manual/checkout-metrics
@@ -18,25 +12,17 @@ sudo docker compose ps
 curl -i http://127.0.0.1:8082/health
 ```
 
-</div>
+VM port 8082 maps to container port 8080. The Compose service is named `checkout-demo`, and the container is named `checkout-metrics`. This instance writes logs to `./logs/demo.ndjson`, separate from the logging chapter. Paths are relative. If Docker creates the logs directory, check file permissions for your host user.
 
-<div dir="rtl" align="right">
+## API and expected responses
 
-پورت VM برابر 8082 است و به 8080 داخل کانتینر map شده. نام سرویس Compose برابر `checkout-demo` و نام کانتینر `checkout-metrics` است. لاگ‌های این instance در `./logs/demo.ndjson` قرار می‌گیرند و جدا از فصل Logging هستند. مسیرها نسبی‌اند. اگر Docker پوشه logs را ساخت، دسترسی فایل را متناسب با user میزبان بررسی کنید.
-
-## API و خروجی مورد انتظار
-
-| مسیر | پاسخ هدف | کاربرد |
+| Path | Expected response | Purpose |
 | --- | --- | --- |
-| /health | 200 | Health Check (در متریک‌های Checkout شمرده نمی‌شود) |
-| /checkout | 200 حدود 0.05s | درخواست موفق |
-| /checkout/slow | 200 حدود 2s به‌علاوه انتظار صف | Latency |
-| /checkout/fail | 503 | خطای مصنوعی پرداخت |
-| /metrics | 200 متن Prometheus | جمع‌آوری متریک |
-
-</div>
-
-<div dir="ltr" align="left">
+| /health | 200 | Health check (not counted in Checkout metrics) |
+| /checkout | 200, about 0.05s | Successful request |
+| /checkout/slow | 200, about 2s plus queue wait | Latency |
+| /checkout/fail | 503 | Synthetic payment failure |
+| /metrics | 200, Prometheus text format | Metrics collection |
 
 ```bash
 curl -i http://127.0.0.1:8082/checkout
@@ -45,17 +31,9 @@ curl -i http://127.0.0.1:8082/checkout/slow
 curl -fsS http://127.0.0.1:8082/metrics
 ```
 
-</div>
+The app has four worker slots; additional concurrent requests enter the queue. These durations are artificial delays, not a real SLA. A request ID is returned in the `X-Request-ID` header but is deliberately not a metric label.
 
-<div dir="rtl" align="right">
-
-چهار Worker slot داریم؛ بیشتر از چهار درخواست هم‌زمان وارد صف می‌شوند. مدت‌های بالا تاخیر مصنوعی هستند، نه SLA واقعی. ID درخواست در header `X-Request-ID` وجود دارد اما عمداً Label متریک نیست.
-
-## ساخت داده برای Golden Signals
-
-</div>
-
-<div dir="ltr" align="left">
+## Generate data for the Golden Signals
 
 ```bash
 for i in {1..15}; do
@@ -63,34 +41,28 @@ for i in {1..15}; do
   curl -sS -o /dev/null http://127.0.0.1:8082/checkout/fail
   sleep 1
 done
-# تنها در VM lab؛ حدود ۴۰ ثانیه بار کنترل‌شده
+# Only in the lab VM: approximately 40 seconds of controlled load
 seq 1 80 | xargs -P 8 -I{} curl -fsS --max-time 20 -o /dev/null http://127.0.0.1:8082/checkout/slow
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-| Golden Signal | متریک / Query |
+| Golden Signal | Metric / Query |
 | --- | --- |
 | Traffic | `sum(rate(checkout_requests_total[5m]))` |
 | Errors | `sum(rate(checkout_requests_total{status=~"5.."}[5m]))` |
 | Latency | `histogram_quantile(0.95,sum by(le)(rate(checkout_request_duration_seconds_bucket[5m])))` |
-| Saturation | `100 * checkout_workers_busy / checkout_worker_capacity` و `checkout_queue_waiting` |
+| Saturation | `100 * checkout_workers_busy / checkout_worker_capacity` and `checkout_queue_waiting` |
 
-برای خطا درصد از تقسیم نرخ 5xx بر نرخ کل استفاده کنید. اگر نرخ کل صفر است درصد معنی ندارد؛ شرط حداقل تقاضا را فراموش نکنید. Query کامل در [Grafana](../grafana/).
+Calculate the error percentage by dividing the 5xx request rate by the total request rate. If the total rate is zero, the percentage is undefined; include a minimum traffic condition. See [Grafana](../grafana/) for the full query.
 
-متریک‌ها در RAM برنامه‌اند و پس از restart reset می‌شوند؛ Prometheus تاریخچه scrape قبلی را دارد. `/health` موفق تضمین نمی‌کند مسیر Checkout هم موفق است. این نکته را در Kuma و Incident بررسی کنید.
+Metrics live in application memory and reset on restart; Prometheus retains previous scraped history. A successful `/health` does not guarantee that the Checkout path works. Explore this distinction in Kuma and the incident exercise.
 
-## خطاهای رایج
+## Common issues
 
-- اگر `up{job="checkout"}` صفر است، readiness و آدرس 8082 را با curl بررسی کنید.
-- اگر نمودار flat است، ترافیک تولید کنید و بازه طولانی‌تر بگیرید؛ scrape هر 15s است.
-- بررسی لاگ: `sudo docker compose logs --tail=80` یا `sudo tail -n 10 logs/demo.ndjson`.
-- برای توقف از `sudo docker compose stop` استفاده کنید.
+- If `up{job="checkout"}` is zero, check readiness and the address on port 8082 using curl.
+- If a graph is flat, generate traffic and extend the time range; the scrape interval is 15s.
+- Inspect logs with `sudo docker compose logs --tail=80` or `sudo tail -n 10 logs/demo.ndjson`.
+- Stop with `sudo docker compose stop`.
 
-## دسترسی از لپ‌تاپ
+## Access from your laptop
 
-روی شبکه خصوصی ایزوله، آدرس `http://VM_IP:8082/health` قابل استفاده است؛ داخل VM دستورات curl همچنان با loopback اجرا می‌شوند. [راهنمای شبکه](../README.md).
-
-</div>
+On an isolated private network, use `http://VM_IP:8082/health`. Curl commands inside the VM still use loopback addresses. See the [network guide](../README.md).

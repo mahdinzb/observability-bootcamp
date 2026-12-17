@@ -1,12 +1,6 @@
-<div dir="rtl" align="right">
+# Optional helper: labctl.sh
 
-# ابزار کمکی اختیاری: labctl.sh
-
-این فایل از اسکریپت اصلی دوره استخراج شده و مسیرها را نسبت به خودش پیدا می‌کند. اجرای مرحله‌به‌مرحله Compose به این ابزار وابسته نیست. ابتدا [راهنمای اجرای دستی](../README.md) برای Docker، sysctl، شبکه و permissions را کامل کنید. از داخل پوشه manual:
-
-</div>
-
-<div dir="ltr" align="left">
+This utility is extracted from the main course script and resolves paths relative to itself. Step-by-step Compose startup does not depend on it. First complete the [manual setup guide](../README.md) for Docker, sysctl, networking, and permissions. From the manual directory:
 
 ```bash
 bash observability-lab/labctl.sh --help
@@ -14,30 +8,22 @@ sudo bash observability-lab/labctl.sh validate
 sudo bash observability-lab/labctl.sh status
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-| دستور بعد از labctl.sh | کاربرد |
+| Command after labctl.sh | Purpose |
 | --- | --- |
-| pull | Pull ایمیج ابزارها و پایه‌ها و build سه بخش برنامه‌ها |
-| up 5 / up kuma | راه‌اندازی متریک‌ها + Kuma / فقط Kuma |
+| pull | Pull tool and base images and build the three application components |
+| up 5 / up kuma | Start metrics and Kuma / start Kuma only |
 | up 6 / up 7 | Metrics + Grafana |
 | up 8 | Logging stack |
 | up 9 | Logging + APM |
-| up all | تمام stack |
-| test 5 / test 6 / test kuma | تست دسترسی و متریک‌ها (test 5 انتظار ۳ target UP و Kuma فعال دارد) |
-| test 8 | تست ingestion لاگ و Request ID |
-| test 9 | تست APM دو سرویس و ارتباط log/trace |
-| traffic | اجرای درخواست‌های موفق و ناموفق روی Checkout Metrics |
-| load | 80 درخواست کند با 8 کلاینت هم‌زمان، فقط در lab |
-| stop all | توقف پروژه‌ها بدون حذف Volume |
+| up all | Start the entire stack |
+| test 5 / test 6 / test kuma | Test connectivity and metrics (test 5 expects three UP targets and a running Kuma) |
+| test 8 | Test log ingestion and request ID |
+| test 9 | Test two-service APM and log/trace correlation |
+| traffic | Generate successful and failed Checkout Metrics requests |
+| load | Generate 80 slow requests using 8 concurrent clients, lab only |
+| stop all | Stop projects without deleting volumes |
 
-مثال تست:
-
-</div>
-
-<div dir="ltr" align="left">
+Test example:
 
 ```bash
 sudo bash observability-lab/labctl.sh test 5
@@ -45,12 +31,6 @@ sudo bash observability-lab/labctl.sh test 8
 sudo bash observability-lab/labctl.sh test 9
 ```
 
-</div>
+Tests assume the relevant stacks are running and do not automatically verify manually configured dashboards, contact points, or Kuma monitors. `up all` starts every project; if RAM is limited, use separate Compose commands. Investigate exact test messages and relevant service logs rather than blindly resetting or deleting volumes.
 
-<div dir="rtl" align="right">
-
-تست‌ها برای stackهای بالا آمده هستند و وضعیت داشبورد دستی، Contact point و مانیتورهای تنظیم‌شده Kuma را خودکار تأیید نمی‌کنند. `up all` تمام پروژه‌ها را اجرا می‌کند، اگر RAM محدود دارید از Compose جداگانه استفاده کنید. برای بررسی خطا پیام دقیق تست و Logs ابزار مرتبط را بخوانید و از اجرای کورکورانه reset یا حذف Volume پرهیز کنید.
-
-اگر خطا درباره اجرای setup دیدید، منظور آماده بودن پیش‌نیازهاست؛ در روش دستی نیازی نیست اسکریپت نصب را اجرا کنید. اگر container متعلق به مسیر نصب دیگر است، ادامه ندهید؛ ابتدا مالکیت و داده‌ها را بررسی کنید.
-
-</div>
+If an error refers to setup, it means the prerequisites must be ready; manual installation does not require the setup script. If a container belongs to another installation path, stop and inspect ownership and data before proceeding.

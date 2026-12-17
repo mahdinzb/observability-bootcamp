@@ -1,14 +1,8 @@
-<div dir="rtl" align="right">
+# Grafana — Chapters 6 and 7
 
-# Grafana — فصل ۶ و ۷
+Grafana queries data sources, visualizes data, builds dashboards, and manages alerts. In this course, Prometheus stores metrics, while Grafana provides an interface for exploring and analyzing them.
 
-Grafana برای خواندن داده از Data Source، Query، Visualization، Dashboard و Alerting استفاده می‌شود. در این دوره Prometheus محل ذخیره متریک است؛ Grafana رابط دیدن و تحلیل آن.
-
-## اجرا و Data Source (فصل ۶)
-
-</div>
-
-<div dir="ltr" align="left">
+## Startup and data source (Chapter 6)
 
 ```bash
 cd /opt/observability-bootcamp/manual/grafana
@@ -18,25 +12,21 @@ sudo docker compose up -d
 curl -fsS http://127.0.0.1:3000/api/health
 ```
 
-</div>
+The image is `grafana/grafana:13.4.0-ubuntu`. It uses host networking and sets `GF_SERVER_HTTP_ADDR` to `0.0.0.0`. The `grafana_data` volume stores dashboards, data sources, and alert rules.
 
-<div dir="rtl" align="right">
+Open `http://VM_IP:3000` from your laptop on the private network. The default login for a fresh installation is admin/admin; change the password immediately. If reusing an existing volume, use the existing password.
 
-ایمیج `grafana/grafana:13.4.0-ubuntu` است. حالت host استفاده شده و `GF_SERVER_HTTP_ADDR` روی `0.0.0.0` تنظیم شده است. Volume `grafana_data` داشبوردها، Data Source و Ruleها را نگه می‌دارد.
+1. Go to Connections → Data sources, select Add data source, and choose Prometheus.
+2. Set the URL to `http://127.0.0.1:9090`. Grafana uses host networking, so it can reach Prometheus on the VM.
+3. Set the scrape interval to 15s to match Prometheus. Select Save & test.
+4. In Explore, run the query `up`. It should be 1 for each reachable target.
+5. For a CPU/RAM/Disk dashboard, go to Dashboards → New → Import and use the public Node Exporter Full dashboard (ID 1860, if accessible); select the data source and job/instance. If the external dashboard is unavailable, create the panels yourself.
 
-از لپ‌تاپ در شبکه خصوصی وارد `http://VM_IP:3000` شوید. ورود اولیه در نصب تازه admin/admin است؛ بلافاصله رمز را تغییر دهید. اگر از Volume قبلی استفاده می‌کنید، رمز قبلی برقرار است.
+### Application dashboard / Four Golden Signals
 
-1. از Connections → Data sources، Add data source و Prometheus را انتخاب کنید.
-2. URL برابر `http://127.0.0.1:9090` باشد؛ از دید فرایند Grafana حالت host است، پس به Prometheus VM دسترسی دارد.
-3. Scrape interval برابر 15s مطابق Prometheus. Save & test.
-4. در Explore کوئری `up` را اجرا کنید. برای هر target فعال باید 1 باشد.
-5. برای Dashboard شامل CPU/RAM/Disk می‌توانید در Dashboards → New → Import از Dashboard عمومی Node Exporter Full (ID 1860، در صورت دسترسی) استفاده کنید؛ datasource و job/instance را انتخاب کنید. اگر Dashboard خارجی در دسترس نبود خودتان panelها را بسازید.
+Go to Dashboards → New dashboard → Add visualization, select Prometheus, and build each panel using the queries below. Start [Checkout Metrics](../checkout-metrics/) and generate traffic first.
 
-### Dashboard اپلیکیشن / Four Golden Signals
-
-از Dashboards → New dashboard → Add visualization؛ Prometheus را انتخاب و هر panel را با Query زیر بسازید. ابتدا [Checkout Metrics](../checkout-metrics/) را اجرا و ترافیک تولید کنید.
-
-| عنوان Panel | Query | واحد |
+| Panel title | Query | Unit |
 | --- | --- | --- |
 | Requests per second | `sum(rate(checkout_requests_total[$__rate_interval]))` | req/s |
 | Errors per second | `sum(rate(checkout_requests_total{status=~"5.."}[$__rate_interval]))` | req/s |
@@ -45,54 +35,42 @@ curl -fsS http://127.0.0.1:3000/api/health
 | Worker Saturation | `100 * checkout_workers_busy / checkout_worker_capacity` | Percent (0–100) |
 | Queue | `checkout_queue_waiting` | count |
 
-اگر درخواست نداریم، Error percentage ممکن است NaN یا No data باشد؛ داده صفرسازی بی‌دلیل نکنید. Dashboard را روی Last 15 minutes، Refresh حدود 15s–30s تنظیم کنید. `$__rate_interval` برای dashboard بر اساس scrape interval و interval نمایش انتخاب می‌شود؛ در Alert باید پنجره ثابت مانند `[5m]` بگذارید.
+When there are no requests, Error percentage may return NaN or No data; do not replace missing data with zero without justification. Set the dashboard time range to Last 15 minutes and refresh to about 15s–30s. For dashboards, `$__rate_interval` is selected based on the scrape and display intervals; use a fixed window such as `[5m]` in alerts.
 
-برای Dashboard زیرساخت، Queryهای CPU/RAM در [Prometheus](../prometheus/) آمده‌اند؛ Panel نوع Time series یا Gauge، Unit، Legend و threshold را درست تنظیم کنید. برای متغیر instance، در Dashboard settings → Variables یک Query variable از Prometheus بسازید، مثلاً `label_values(up{job="node"}, instance)` و در Queryها از `instance=~"$instance"` استفاده کنید.
+CPU/RAM queries for the infrastructure dashboard are in [Prometheus](../prometheus/). Configure panel types (Time series or Gauge), units, legends, and thresholds correctly. For an instance variable, go to Dashboard settings → Variables and create a Prometheus query variable, for example `label_values(up{job="node"}, instance)`. Use `instance=~"$instance"` in queries.
 
-## فصل ۷ — Alerting و Email
+## Chapter 7 — Alerting and email
 
-### ۱. SMTP (اختیاری)
+### 1. SMTP (optional)
 
-فقط وقتی قصد ارسال ایمیل واقعی دارید، فایل example را کپی کرده و تنظیمات provider خود را وارد کنید. `compose.smtp.yaml` با فایل اصلی merge می‌شود:
-
-</div>
-
-<div dir="ltr" align="left">
+Only copy the example file and enter your provider settings if you intend to send real email. `compose.smtp.yaml` merges with the main Compose file:
 
 ```bash
 cd /opt/observability-bootcamp/manual/grafana
-# اگر فایل موجود است، آن را overwrite نکنید.
+# Do not overwrite the file if it already exists.
 [ -e .env.smtp ] || sudo install -m 600 .env.smtp.example .env.smtp
 sudo nano .env.smtp
 sudo docker compose -f compose.yaml -f compose.smtp.yaml config --quiet
 sudo docker compose -f compose.yaml -f compose.smtp.yaml up -d
 ```
 
-</div>
+Set `GF_SMTP_HOST`, User, Password, From address, and TLS policy according to your provider. The example values are not real credentials; use a valid provider app password or secret. In the UI, go to Alerting → Contact points, add Email, and send a test. Never store passwords in Git. The `.env.smtp` file is gitignored. Docker administrators may be able to view environment variables with inspect; this simple method is for a private lab only.
 
-<div dir="rtl" align="right">
+After enabling the overlay, use both Compose files for up/recreate commands. Running `docker compose up -d` again with only the main file may remove SMTP settings.
 
-مقادیر `GF_SMTP_HOST`، User، Password، From address، TLS policy را مطابق ارائه‌دهنده قرار دهید. مقدار نمونه واقعی نیست؛ از App password/secret معتبر provider استفاده کنید. در UI به Alerting → Contact points بروید، Email اضافه و Test ارسال کنید. رمز در Git ذخیره نشود. فایل `.env.smtp` در gitignore است. مقادیر env ممکن است برای admin Docker از طریق inspect دیده شوند؛ این روش ساده فقط مخصوص محیط خصوصی است.
+### 2. Create a simple CPU alert rule
 
-بعد از فعال کردن Overlay، برای دستورات up/recreate هم از هر دو فایل استفاده کنید؛ اجرای دوباره `docker compose up -d` با فقط Compose اصلی ممکن است تنظیمات SMTP را حذف کند.
-
-### ۲. ساخت Rule ساده CPU
-
-در Alerting → Alert rules → New alert rule:
+In Alerting → Alert rules → New alert rule:
 
 - Query Prometheus: `100 * (1 - avg by(instance)(rate(node_cpu_seconds_total{mode="idle"}[5m])))`
-- اگر Query range است، Reduce (مثلاً Last) و Threshold بالاتر از 80؛ یا از query/شرط ساده UI استفاده کنید.
-- Evaluation interval مثلاً 30s–1m و Pending period مثلاً 2m. برای تمرین کنترل‌شده می‌توانید موقتاً threshold متناسب با مقدار فعلی را تنظیم کنید و سپس برگردانید.
-- Folder و Evaluation group، Contact point یا Notification policy، Label مثل `severity=warning`.
-- Summary: مصرف CPU روی instance مشخص بیش از حد است. Description: مقدار، threshold، نام میزبان، مدت و اقدام پیشنهادی بررسی شود.
+- If the query returns a range, use Reduce (such as Last) and a threshold above 80, or use the UI's simple query/condition.
+- Choose an evaluation interval such as 30s–1m and a pending period such as 2m. For a controlled exercise, temporarily adjust the threshold to match current values and restore it afterward.
+- Configure a folder and evaluation group, contact point or notification policy, and a label such as `severity=warning`.
+- Summary: CPU usage on a specified instance is too high. Description: include the value, threshold, hostname, duration, and suggested investigation.
 
-### ۳. ساخت Application Alert
+### 3. Create an application alert
 
-Query برای نرخ خطا در درصد (با شرط وجود درخواست):
-
-</div>
-
-<div dir="ltr" align="left">
+Query for error percentage, only when requests exist:
 
 ```promql
 (
@@ -102,24 +80,18 @@ Query برای نرخ خطا در درصد (با شرط وجود درخواست)
 and (sum(rate(checkout_requests_total[5m])) > 0)
 ```
 
-</div>
+For this exercise, use a threshold above 20% and a 1m pending period, for example. Generate errors with `/checkout/fail` requests as described in the application's README. A 5m window requires enough data for a short exercise. Restore the rule or threshold to normal after testing. Configure Error/No data policies and their notifications separately; do not automatically assume an empty query means healthy or failed.
 
-<div dir="rtl" align="right">
+Observe the transitions Normal → Pending → Firing/Alerting → Normal/Resolved in the UI. An actionable alert should identify what is wrong, who should investigate, and the next step. A successful notification test does not prove that the rule evaluates correctly, and a firing rule does not guarantee email delivery. Test both separately.
 
-Threshold آموزشی مثلاً بالاتر از 20٪ و Pending برابر 1m؛ با درخواست‌های `/checkout/fail` در README اپلیکیشن خطا تولید کنید. پنجره 5m برای تمرین کوتاه به داده کافی نیاز دارد. به محض پایان تمرین Rule یا threshold را به وضعیت عادی برگردانید. Error/No data policy و اعلان‌های ناشی از آن را جداگانه تنظیم کنید؛ اگر Query خالی است، آن را الزاماً سالم یا خطا فرض نکنید.
+## Troubleshooting and maintenance
 
-حالت Normal → Pending → Firing/Alerting → Normal/Resolved را در UI ببینید. هشدار قابل اقدام باید مشخص کند چه چیزی خراب است، چه کسی بررسی کند و قدم بعدی چیست. Notification test موفق نشانه‌ی ارزیابی درست Rule نیست، و firing شدن Rule نیز ضامن تحویل ایمیل نیست؛ هر دو را جدا تست کنید.
+- Data source failure: curl Prometheus from the VM; check port 9090 and Prometheus health.
+- No data: check the time range, job, instance, metric name, and targets.
+- Slow queries: start by reducing the time range, aggregation scope, or number of series.
+- SMTP failure: check `sudo docker compose logs --tail=100 grafana`, TLS/port, From address, credentials, and policies. Do not share secrets in public output.
+- `sudo docker compose stop` does not delete persistent data.
 
-## عیب‌یابی و نگهداری
+Documentation: [Grafana Docker](https://grafana.com/docs/grafana/latest/setup-grafana/installation/docker/) · [Prometheus Data Source](https://grafana.com/docs/grafana/latest/datasources/prometheus/) · [Alerting](https://grafana.com/docs/grafana/latest/alerting/) · [Email contact point](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/manage-contact-points/integrations/configure-email/)
 
-- Data Source fail: curl Prometheus از VM، آدرس 9090 و health Prometheus را چک کنید.
-- No data: بازه، job، instance، metric name و targets.
-- Query کند: ابتدا بازه زمانی و aggregation/تعداد سری‌ها را کوچک‌تر کنید.
-- SMTP fail: `sudo docker compose logs --tail=100 grafana`، TLS/Port، From address، credential و Policy را بررسی کنید؛ Secret را در خروجی عمومی نگذارید.
-- `sudo docker compose stop` داده persistent را حذف نمی‌کند.
-
-مستندات: [Grafana Docker](https://grafana.com/docs/grafana/latest/setup-grafana/installation/docker/) · [Prometheus Data Source](https://grafana.com/docs/grafana/latest/datasources/prometheus/) · [Alerting](https://grafana.com/docs/grafana/latest/alerting/) · [Email contact point](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/manage-contact-points/integrations/configure-email/)
-
-> توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).
-
-</div>
+> Replace `VM_IP` with the VM's private IPv4 address. Run only on an isolated lab network. See the [access and loopback guide](../README.md).

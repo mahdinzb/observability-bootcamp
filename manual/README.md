@@ -1,16 +1,10 @@
-<div dir="rtl" align="right">
+# Manual lab setup
 
-# راه‌اندازی دستی محیط lab
+This guide uses only Docker Compose and a few Linux commands, **without running the setup script**. Each directory is independent and uses the same settings as the main course script.
 
-از اینجا به بعد **بدون اجرای اسکریپت نصب** و تنها با Compose و چند دستور Linux پیش می‌رویم. هر پوشه مستقل است؛ گزینه‌ها مطابق فایل اصلی دوره هستند.
+## 1. Check your VM
 
-## ۱. بررسی VM
-
-همه‌ی فرمان‌های این بخش را روی VM خصوصی اجرا کنید. در ادامه فرض می‌کنیم ریپو در `/opt/observability-bootcamp` clone شده است؛ اگر مسیر دیگری دارید، مسیر واقعی خود را استفاده کنید.
-
-</div>
-
-<div dir="ltr" align="left">
+Run all commands in this section on your private VM. The examples assume the repository is cloned to `/opt/observability-bootcamp`. Adjust the paths if your clone is elsewhere.
 
 ```bash
 cd /opt/observability-bootcamp/manual
@@ -25,70 +19,46 @@ df -h
 sudo docker info --format '{{.DockerRootDir}}'
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-Docker باید Native Linux، rootful و Local باشد. اگر Docker یا Compose نصب نیست، [راهنمای رسمی Ubuntu](https://docs.docker.com/engine/install/ubuntu/) را دنبال کنید. برای ابزارهای میزبانِ مورد نیاز در Ubuntu:
-
-</div>
-
-<div dir="ltr" align="left">
+Docker must be native Linux, rootful, and local. If Docker or Compose is missing, follow the [official Ubuntu installation guide](https://docs.docker.com/engine/install/ubuntu/). Install the required host utilities on Ubuntu:
 
 ```bash
 sudo apt update
 sudo apt install -y git curl python3 procps
 ```
 
-</div>
+## 2. Chapter-by-chapter startup order
 
-<div dir="rtl" align="right">
+You do not need Docker Compose before Chapter 5. For manual Linux monitoring, explore `top`, `free -h`, `df -h`, `ss -lntp`, and `uptime`. These commands show snapshots of the current state and typically do not provide the historical data available in Prometheus.
 
-## ۲. ترتیب اجرای فصل‌ها
-
-تا فصل ۵ نیازی به اجرای Docker Compose نیست؛ برای مفهوم مانیتورینگ دستی Linux می‌توانید `top`، `free -h`، `df -h`، `ss -lntp` و `uptime` را بررسی کنید. داده این فرمان‌ها وضعیت لحظه‌ای است و معمولاً تاریخچه‌ی آماده‌ی Prometheus را ندارید.
-
-| مرحله | پوشه | پیش‌نیاز |
+| Step | Directory | Prerequisite |
 | --- | --- | --- |
-| ۱ | [prometheus](prometheus/) | Docker |
-| ۲ | [node-exporter](node-exporter/) | Prometheus برای Scrape |
-| ۳ | [checkout-metrics](checkout-metrics/) | Python base image |
-| ۴ | [uptime-kuma](uptime-kuma/) | Checkout برای HTTP Monitor |
-| ۵ | [grafana](grafana/) | Prometheus؛ SMTP اختیاری برای فصل ۷ |
-| ۶ | [elasticsearch](elasticsearch/) | Shared network و sysctl |
-| ۷ | [kibana](kibana/) | Elasticsearch آماده |
-| ۸ | [checkout-logging](checkout-logging/) | Shared log directory |
-| ۹ | [filebeat](filebeat/) | Elasticsearch و فایل لاگ |
-| ۱۰ | [apm-server](apm-server/) | Elasticsearch |
-| ۱۱ | [apm-demo](apm-demo/) | APM Server، shared network و shared logs |
+| 1 | [prometheus](prometheus/) | Docker |
+| 2 | [node-exporter](node-exporter/) | Prometheus for scraping |
+| 3 | [checkout-metrics](checkout-metrics/) | Python base image |
+| 4 | [uptime-kuma](uptime-kuma/) | Checkout application for HTTP monitoring |
+| 5 | [grafana](grafana/) | Prometheus; optional SMTP for Chapter 7 |
+| 6 | [elasticsearch](elasticsearch/) | Shared network and sysctl |
+| 7 | [kibana](kibana/) | Running Elasticsearch |
+| 8 | [checkout-logging](checkout-logging/) | Shared log directory |
+| 9 | [filebeat](filebeat/) | Elasticsearch and log file |
+| 10 | [apm-server](apm-server/) | Elasticsearch |
+| 11 | [apm-demo](apm-demo/) | APM Server, shared network, and shared logs |
 
-### اجرای عمومی یک ابزار
+### Starting any tool
 
-در هر پوشه‌ی مربوط به ابزار:
-
-</div>
-
-<div dir="ltr" align="left">
+Run these commands in the directory for the relevant tool:
 
 ```bash
 sudo docker compose config --quiet
-sudo docker compose pull  # فقط برای ابزار با image آماده
+sudo docker compose pull  # Only for tools with a prebuilt image
 sudo docker compose up -d
 sudo docker compose ps
 sudo docker compose logs --tail=80
 ```
 
-</div>
+For sample applications, use `sudo docker compose up -d --build` instead of pulling. Use `sudo docker compose stop` to stop and `sudo docker compose start` to restart stopped containers. After changing Compose settings, apply them with `up -d`. Ctrl+C exits `logs -f` without stopping the container.
 
-<div dir="rtl" align="right">
-
-برای اپلیکیشن‌های نمونه به‌جای pull از `sudo docker compose up -d --build` استفاده کنید. برای توقف `sudo docker compose stop` و برای شروع مجدد `sudo docker compose start`. در صورت تغییر Compose، با `up -d` تغییر را اِعمال کنید. `logs -f` با Ctrl+C متوقف می‌شود و کانتینر را متوقف نمی‌کند.
-
-### فصل ۵
-
-</div>
-
-<div dir="ltr" align="left">
+### Chapter 5
 
 ```bash
 cd /opt/observability-bootcamp/manual/prometheus
@@ -101,53 +71,29 @@ cd ../uptime-kuma
 sudo docker compose up -d
 ```
 
-</div>
+Once Prometheus is running, open Targets and wait for all three jobs to report UP. The full configuration already includes all three targets. To start with self-scraping like the instructor, use the initial configuration before first startup as described in the [Prometheus README](prometheus/), then add targets one at a time.
 
-<div dir="rtl" align="right">
-
-پس از بالا آمدن Prometheus، در Targets منتظر سه Job با وضعیت UP بمانید. فایل کامل از پیش هر سه target را دارد. اگر می‌خواهید مانند مدرس از self-scrape شروع کنید، قبل از اولین اجرا طبق [README پرومتئوس](prometheus/) فایل اولیه را جایگزین کنید و سپس targetها را مرحله‌ای اضافه کنید.
-
-### فصل ۶ و ۷
-
-</div>
-
-<div dir="ltr" align="left">
+### Chapters 6 and 7
 
 ```bash
 cd /opt/observability-bootcamp/manual/grafana
 sudo docker compose up -d
 ```
 
-</div>
+Create the data source, dashboards, and alerts in the UI. SMTP setup is documented separately and is not required for normal startup.
 
-<div dir="rtl" align="right">
+### Prerequisites specific to Chapters 8 and 9
 
-Data Source و Dashboard و Alert را از UI ایجاد کنید. تنظیم SMTP جداگانه توضیح داده شده است و برای اجرای عادی لازم نیست.
-
-### پیش‌نیاز اختصاصی فصل ۸ و ۹
-
-برخی کانتینرها از DNS داخلی Docker استفاده می‌کنند. `observability` یک شبکه bridge خارجی برای Elasticsearch، Kibana، Filebeat و APM است؛ این شبکه قبل از Compose باید وجود داشته باشد. فقط یک بار آن را ایجاد کنید:
-
-</div>
-
-<div dir="ltr" align="left">
+Some containers use internal Docker DNS. The external bridge network `observability` connects Elasticsearch, Kibana, Filebeat, and APM. It must exist before Compose starts. Create it only once:
 
 ```bash
 sudo docker network ls
 sudo docker network inspect observability
-# فقط اگر شبکه وجود ندارد:
+# Only if the network does not exist:
 sudo docker network create --driver bridge observability
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-اگر شبکه از قبل وجود دارد، مطمئن شوید `Driver` برابر `bridge` است و متعلق به همین محیط lab است؛ شبکه دیگری را حذف نکنید.
-
-</div>
-
-<div dir="ltr" align="left">
+If the network already exists, verify that its `Driver` is `bridge` and that it belongs to this lab. Do not delete another project's network.
 
 ```bash
 cd /opt/observability-bootcamp/manual
@@ -155,29 +101,13 @@ mkdir -p observability-logs
 sysctl -n vm.max_map_count
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-طبق [مستندات Elastic](https://www.elastic.co/docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-prod)، اگر مقدار کمتر از 1048576 بود، در VM اختصاصی آن را بالا ببرید. اگر تنظیم دیگری دارید ابتدا بررسی کنید. برای تنظیم موقت:
-
-</div>
-
-<div dir="ltr" align="left">
+According to the [Elastic documentation](https://www.elastic.co/docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-prod), if the value is below 1048576, increase it on the dedicated VM. If you have an existing setting, inspect it first. To change it temporarily:
 
 ```bash
 sudo sysctl -w vm.max_map_count=1048576
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-برای ماندگاری بعد از reboot، فقط در صورت نداشتن تنظیم متعارض:
-
-</div>
-
-<div dir="ltr" align="left">
+To persist the setting after reboot, only if there is no conflicting configuration:
 
 ```bash
 echo 'vm.max_map_count=1048576' | sudo tee /etc/sysctl.d/90-observability-lab.conf
@@ -185,23 +115,15 @@ sudo sysctl --system
 sysctl -n vm.max_map_count
 ```
 
-</div>
+This change applies to the Linux host, not inside a container. Do not lower the value if it is already higher.
 
-<div dir="rtl" align="right">
-
-این تغییر در میزبان Linux اعمال می‌شود، نه داخل کانتینر. اگر مقدار فعلی بزرگ‌تر است آن را کم نکنید.
-
-### فصل ۸
-
-</div>
-
-<div dir="ltr" align="left">
+### Chapter 8
 
 ```bash
 cd /opt/observability-bootcamp/manual/elasticsearch
 sudo docker compose up -d
 curl -fsS 'http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=5s'
-# پس از آماده شدن Elastic:
+# Once Elasticsearch is ready:
 cd ../kibana
 sudo docker compose up -d
 cd ../checkout-logging
@@ -212,19 +134,11 @@ sudo chmod 644 filebeat.yml
 sudo docker compose up -d
 ```
 
-</div>
+Elasticsearch and Kibana may take several minutes to start. If curl fails on the first attempt, inspect the logs and try again. The Filebeat README explains its configuration and log collection path.
 
-<div dir="rtl" align="right">
+### Chapter 9
 
-زمان راه‌اندازی Elastic و Kibana چند دقیقه طول می‌کشد؛ اگر curl در اولین تلاش خطا داد، Logs را بررسی و دوباره تست کنید. Filebeat تنظیمات و مسیر خواندن لاگ را در README خودش توضیح می‌دهد.
-
-### فصل ۹
-
-Elasticsearch و Kibana و Filebeat باید در حال اجرا باشند:
-
-</div>
-
-<div dir="ltr" align="left">
+Elasticsearch, Kibana, and Filebeat must be running:
 
 ```bash
 cd /opt/observability-bootcamp/manual/apm-server
@@ -235,39 +149,23 @@ sudo docker compose up -d --build
 curl -i http://127.0.0.1:8081/order/normal
 ```
 
-</div>
+With this order, trace and log data become available. This lab uses standalone APM Server version 9, not Fleet or Elastic Package Registry. [More details](apm-server/).
 
-<div dir="rtl" align="right">
+## 3. Access from your computer
 
-با این ترتیب، داده trace و log قابل مشاهده می‌شود. در این نسخه از standalone APM Server نسخه 9 استفاده می‌کنیم و Fleet/Elastic Package Registry مبنای این lab نیستند. [توضیح بیشتر](apm-server/).
-
-## ۳. اتصال از سیستم شخصی
-
-سرویس‌های منتشرشده روی `0.0.0.0` (همه رابط‌های IPv4 VM) گوش می‌دهند. از سیستم شخصی روی شبکه خصوصی و ایزوله مستقیماً به IP ماشین وصل شوید. روی VM:
-
-</div>
-
-<div dir="ltr" align="left">
+Published services listen on `0.0.0.0` (all VM IPv4 interfaces). Connect directly to the VM address from your computer on a private, isolated network. On the VM:
 
 ```bash
 ip -br -4 addr
 ```
 
-</div>
+In your laptop browser, open `http://VM_IP:9090` for Prometheus, `http://VM_IP:3000` for Grafana, `http://VM_IP:3001` for Kuma, and `http://VM_IP:5601` for Kibana. Replace VM_IP with the actual address. See the root README for the [complete port table](../README.md).
 
-<div dir="rtl" align="right">
+**Security:** Elasticsearch and APM are unauthenticated, and other tools may expose host information. Restrict the network to trusted hosts and clients; do not use router port forwarding, public IP addresses, or untrusted shared networks. For Docker-published ports, enforce access restrictions at the network level or with appropriate Docker firewall rules. See the [Docker documentation](https://docs.docker.com/engine/network/port-publishing/).
 
-از مرورگر لپ‌تاپ `http://VM_IP:9090` برای Prometheus، `http://VM_IP:3000` برای Grafana، `http://VM_IP:3001` برای Kuma و `http://VM_IP:5601` برای Kibana را باز کنید؛ VM_IP را با IP واقعی عوض کنید. [جدول همه پورت‌ها](../README.md) در README اصلی است.
+### Optional loopback-only mode
 
-**امنیت:** Elasticsearch و APM بدون احراز هویت هستند و سایر ابزارها ممکن است اطلاعات میزبان را نمایش دهند. شبکه را محدود به میزبان و کلاینت‌های مورد اعتماد کنید؛ از port forwarding روتر، IP عمومی و شبکه مشترک غیرقابل اعتماد استفاده نکنید. برای پورت‌های منتشرشده Docker، محدودیت دسترسی را در سطح شبکه یا قواعد مناسب Docker برقرار کنید. [مستندات Docker](https://docs.docker.com/engine/network/port-publishing/).
-
-### حالت اختیاری فقط loopback
-
-برای محیطی که نمی‌توانید شبکه را ایزوله کنید، قبل از startup آدرس‌های listener در Compose سرویس‌های host-network (Prometheus، Node Exporter، Grafana و Kuma) و بخش `ports` در شش Compose دیگر را از `0.0.0.0` به `127.0.0.1` برگردانید. آدرس listener داخل کانتینر APM Server و ارتباطات داخلی را تغییر ندهید. سپس از لپ‌تاپ تونل بسازید؛ کاربر و IP را جایگزین کنید:
-
-</div>
-
-<div dir="ltr" align="left">
+If you cannot isolate the network, before startup change the listener addresses for host-network services (Prometheus, Node Exporter, Grafana, and Kuma) and the `ports` entries in the six other Compose files from `0.0.0.0` to `127.0.0.1`. Do not change the listener inside the APM Server container or internal connections. Then create a tunnel from your laptop, replacing the username and IP:
 
 ```bash
 ssh -N \
@@ -284,52 +182,38 @@ ssh -N \
   SSH_USER@VM_IP
 ```
 
-</div>
+In tunnel mode, open `http://localhost:3000` for Grafana, `http://localhost:9090` for Prometheus, and the equivalent localhost addresses for other services. If a local port is in use, change the left-hand port. Ctrl+C closes the tunnel without stopping the VM services.
 
-<div dir="rtl" align="right">
+### Migrating an existing scripted installation
 
-در حالت tunnel، مرورگر را روی `http://localhost:3000` برای Grafana، `http://localhost:9090` برای Prometheus و به همین صورت سایر سرویس‌ها باز کنید. اگر پورت محلی اشغال است، پورت سمت چپ را تغییر دهید. Ctrl+C تونل را می‌بندد؛ سرویس‌های VM باقی می‌مانند.
-
-### مهاجرت از نصب قبلی اسکریپت
-
-اگر ابزارها از قبل زیر `/opt/<tool>` نصب شده‌اند، دریافت تغییرات ریپو به‌صورت خودکار روی آن‌ها اعمال نمی‌شود. نمونه برای Prometheus:
-
-</div>
-
-<div dir="ltr" align="left">
+If tools are already installed under `/opt/<tool>`, pulling repository updates does not automatically change their files. Example for Prometheus:
 
 ```bash
 cd /opt/prometheus
 sudo cp -n compose.yaml compose.yaml.pre-lan.bak
-sudoedit compose.yaml # فقط --web.listen-address=0.0.0.0:9090
+sudoedit compose.yaml # Change only --web.listen-address=0.0.0.0:9090
 sudo docker compose config --quiet
-sudo docker compose up -d # فقط اگر قصد اجرای همین ابزار را دارید
+sudo docker compose up -d # Only if you intend to run this tool
 ```
 
-</div>
+Repeat this process by comparing the new Compose file for each tool under `manual/`. Do not overwrite active files, SMTP settings, prometheus.yml, configurations, or existing volumes. For a manual installation, pull the repository changes and run `docker compose up -d` for the relevant tool. Internal scrape targets, data sources, monitors, and VM curl commands still use loopback addresses.
 
-<div dir="rtl" align="right">
+## 4. General troubleshooting
 
-همین کار را با مقایسه Compose جدید هر ابزار در `manual/` انجام دهید. فایل‌های فعال، SMTP، prometheus.yml، کانفیگ‌ها و Volumeهای موجود را overwrite نکنید. در روش دستی کافی است تغییرات ریپو را دریافت کنید و برای ابزار موردنظر `docker compose up -d` بزنید. آدرس‌های داخلی scrape، Data Source، Monitorها و curlهای VM همچنان loopback باقی می‌مانند.
+- `sudo docker compose config --quiet`: validate syntax and interpolation without starting containers.
+- `sudo docker compose ps -a`: inspect status, restarts, and ports.
+- `sudo docker compose logs --tail=100`: investigate startup errors.
+- `sudo ss -lntp`: check occupied ports.
+- `sudo docker stats --no-stream` and `sudo docker system df`: inspect Docker memory and disk usage.
+- 403/404 errors during pulls: check the registry, repository, tag, and internet or mirror access. Elastic images use `docker.elastic.co` directly. A Docker Hub mirror does not necessarily cover the Elastic registry.
+- `container name already in use`: the automated setup or another project may have created a container with the same name. Check ownership with `docker inspect CONTAINER`; do not delete it blindly.
+- `permission denied`: use sudo on the VM; the Filebeat config must be owned by root and not writable by the group or others.
+- `network observability declared as external, but could not be found`: complete the network creation step.
+- `curl: (7)`: check service readiness, ports, VM IP, network/firewall access, and the SSH tunnel if used. On Windows, try `Test-NetConnection VM_IP -Port 9090`.
+- If memory is limited, stop tools from previous chapters; the logging stack must stay running for Chapter 9.
 
-## ۴. بررسی خطاهای عمومی
+## 5. Optional helper
 
-- `sudo docker compose config --quiet`: بررسی syntax و interpolation فایل‌ها، بدون اجرای کانتینر.
-- `sudo docker compose ps -a`: وضعیت، restart و پورت.
-- `sudo docker compose logs --tail=100`: علت خطای شروع برنامه.
-- `sudo ss -lntp`: پورت‌های اشغال.
-- `sudo docker stats --no-stream` و `sudo docker system df`: RAM و فضای مصرفی Docker.
-- خطاهای 403/404 هنگام Pull: نام registry، repository و tag، دسترسی اینترنت/mirror را بررسی کنید؛ برای ایمیج‌های Elastic رجیستری `docker.elastic.co` مستقیم است. Mirror مخصوص Docker Hub الزاماً رجیستری Elastic را پوشش نمی‌دهد.
-- `container name already in use`: روش خودکار یا پروژه دیگری ممکن است کانتینر هم‌نام ایجاد کرده باشد. با `docker inspect CONTAINER` مالکیت را ببینید؛ کورکورانه حذف نکنید.
-- `permission denied`: از sudo در VM استفاده کنید؛ فایل Filebeat باید root-owned و بدون اجازه نوشتن برای group/others باشد.
-- `network observability declared as external, but could not be found`: مرحله ساخت شبکه را انجام دهید.
-- `curl: (7)`: آمادگی سرویس، پورت، IP VM، دسترسی شبکه/فایروال و در صورت استفاده SSH tunnel را بررسی کنید. در Windows می‌توانید `Test-NetConnection VM_IP -Port 9090` را اجرا کنید.
-- وقتی RAM کم است، فصل‌های قبلی را با stop متوقف کنید؛ برای فصل ۹ Logging stack باید فعال بماند.
+[labctl.sh](observability-lab/labctl.sh) is the same control utility used by the main script and resolves relative paths within this directory structure. **It is not required for manual setup.** After preparing the host, test the data flow with `sudo bash observability-lab/labctl.sh test 5`, or use `test 8` or `test 9`. See the [helper guide](observability-lab/).
 
-## ۵. ابزار کمکی (اختیاری)
-
-فایل [labctl.sh](observability-lab/labctl.sh) همان ابزار کنترلی اسکریپت اصلی است و از داخل همین ساختار مسیرهای relative را تشخیص می‌دهد. **برای روش دستی اجباری نیست**. پس از آماده‌سازی میزبان، می‌توانید با `sudo bash observability-lab/labctl.sh test 5` یا `test 8`/ `test 9` مسیر داده را تست کنید. راهنمای [ابزار کمکی](observability-lab/).
-
-برای خاموش کردن همه کانتینرهای همین پروژه بدون حذف داده، فقط اگر همین نسخه دستی را راه‌اندازی کرده‌اید: `sudo bash observability-lab/labctl.sh stop all`. یا به‌صورت دستی از آخرین ابزار به اولین ابزار `docker compose stop` بزنید.
-
-</div>
+To stop all containers belonging to this project without deleting data, and only if you started this manual installation, run `sudo bash observability-lab/labctl.sh stop all`. Alternatively, run `docker compose stop` manually for each tool in reverse startup order.

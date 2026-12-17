@@ -1,19 +1,13 @@
-<div dir="rtl" align="right">
+# Filebeat — Chapter 8
 
-# Filebeat — فصل ۸
+Filebeat acts as an agent that reads log files and sends parsed events to Elasticsearch. Kibana does not read the file directly.
 
-Filebeat نقش Agent در خواندن فایل لاگ را بازی می‌کند و رخدادهای parse‌شده را به Elasticsearch می‌فرستد؛ Kibana داده را مستقیم از فایل نمی‌خواند.
+## Prerequisites
 
-## پیش‌نیاز
-
-- Elasticsearch [در حال اجرا](../elasticsearch/).
-- [Checkout Logging](../checkout-logging/) فایل تولید کند.
-- شبکه bridge مشترک `observability` وجود داشته باشد.
-- `../observability-logs` همان دایرکتوری مشترک است.
-
-</div>
-
-<div dir="ltr" align="left">
+- [Running Elasticsearch](../elasticsearch/).
+- [Checkout Logging](../checkout-logging/) generating a log file.
+- The shared `observability` bridge network.
+- `../observability-logs` is the shared directory.
 
 ```bash
 cd /opt/observability-bootcamp/manual/filebeat
@@ -28,31 +22,23 @@ sudo docker compose exec -T filebeat filebeat test output -e
 sudo docker compose logs --tail=100 filebeat
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-ایمیج `docker.elastic.co/beats/filebeat:9.6.0` است. Filebeat به‌صورت root در container اجرا می‌شود تا فایل نمونه را بخواند؛ config و log directory هر دو read-only mount شده‌اند. بررسی مجوز config فعال مانده، عمداً از `--strict.perms=false` استفاده نمی‌کنیم.
+The image is `docker.elastic.co/beats/filebeat:9.6.0`. Filebeat runs as root inside the container so it can read the sample files. Both the configuration and log directory are mounted read-only. Configuration permission checks remain enabled; we deliberately do not use `--strict.perms=false`.
 
 ## filebeat.yml
 
-| بخش | کاربرد |
+| Setting | Purpose |
 | --- | --- |
-| filestream | دنبال کردن فایل‌های لاگ، ID ثابت و یکتا برای input |
-| paths: /logs/*.ndjson | خواندن فایل‌های نمونه‌ی Checkout و Order/Payment |
-| parsers.ndjson | parse هر سطر JSON؛ target خالی فیلدها را در ریشه می‌گذارد |
-| add_error_key | مشخص شدن خطای parse JSON |
-| timestamp processor | تبدیل event_time به @timestamp طبق layout زمان |
-| output.elasticsearch | ارسال به `http://elasticsearch:9200` در شبکه مشترک |
-| filebeat_data | Volume نگهداری state/registry موقعیت فایل‌ها |
+| filestream | Tracks log files; use a stable, unique input ID |
+| paths: /logs/*.ndjson | Reads Checkout and Order/Payment sample files |
+| parsers.ndjson | Parses each JSON line; an empty target puts fields at the root |
+| add_error_key | Identifies JSON parsing errors |
+| timestamp processor | Converts event_time to @timestamp using the time layout |
+| output.elasticsearch | Sends events to `http://elasticsearch:9200` on the shared network |
+| filebeat_data | Volume that stores state and registry file positions |
 
-در Filebeat جدید با growing fingerprint، فایل کوچک هم به‌تدریج قابل شناسایی است؛ شرط انتظار برای رسیدن فایل به حداقل ثابت 1024 بایت مربوط به رفتار قدیمی‌تر یا غیرفعال کردن growing است. برای دمو چند درخواست بسازید تا داده کافی در Discover داشته باشید. [مستندات file identity](https://www.elastic.co/docs/reference/beats/filebeat/file-identity).
+In newer Filebeat versions, a growing fingerprint can identify small files progressively. Waiting for a fixed minimum of 1024 bytes applies to older behavior or when growing is disabled. Generate several requests for the demo so Discover has enough data. See the [file identity documentation](https://www.elastic.co/docs/reference/beats/filebeat/file-identity).
 
-## تست انتها به انتها
-
-</div>
-
-<div dir="ltr" align="left">
+## End-to-end test
 
 ```bash
 curl -i http://127.0.0.1:8080/checkout/fail
@@ -63,23 +49,17 @@ curl -fsS 'http://127.0.0.1:9200/_data_stream/filebeat-*?pretty'
 curl -fsS 'http://127.0.0.1:9200/filebeat-*/_count?pretty'
 ```
 
-</div>
+A data stream may appear only after the first successful send and refresh. A running container alone is not enough. In [Kibana Discover](../kibana/), create a data view using `filebeat-*` and @timestamp, then search for the failed request ID. This is stronger evidence than checking the total document count.
 
-<div dir="rtl" align="right">
+## Troubleshooting workflow
 
-Data stream ممکن است پس از اولین ارسال و Refresh ساخته شود. صرفاً بالا بودن container کافی نیست. در [Kibana Discover](../kibana/) Data View با `filebeat-*` و @timestamp ایجاد کرده و Request ID درخواست ناموفق را جست‌وجو کنید. این قوی‌تر از چک کردن تعداد کل سندهاست.
+1. Source: curl the application, run `sudo ls -l ../observability-logs` and `tail`. Is a new log entry written?
+2. Agent: inspect `docker compose ps`, `logs`, `test config`, and `test output`.
+3. Network: are Elasticsearch and Filebeat connected to the observability network?
+4. Storage: check Elasticsearch health, data streams, and document count.
+5. UI: check the data view, time range, timestamp, and KQL.
+6. Permission errors: filebeat.yml must be root-owned and not group- or world-writable. Recreate the container after config changes so the bind mount reads the updated file inode.
 
-## مسیر عیب‌یابی
+Deleting the registry is not the first troubleshooting step; it can cause files to be reread and duplicate logs. Stopping with `sudo docker compose stop` does not delete the registry.
 
-1. Source: `curl` اپلیکیشن، `sudo ls -l ../observability-logs` و `tail`؛ آیا فایل جدید ایجاد می‌شود؟
-2. Agent: `docker compose ps`، `logs`، `test config`، `test output`.
-3. Network: آیا ES و Filebeat عضو شبکه observability هستند؟
-4. Storage: health Elastic، Data Stream و Count.
-5. UI: Data View، time range، timestamp و KQL.
-6. خطای permission: root owner و نبود group/world write در filebeat.yml؛ تغییر Config با recreate تا mount inode تازه خوانده شود.
-
-پاک کردن registry راه‌حل اولیه نیست؛ ممکن است باعث بازخوانی و duplicate log شود. توقف `sudo docker compose stop` registry را حذف نمی‌کند.
-
-مستندات: [Filebeat Docker](https://www.elastic.co/docs/reference/beats/filebeat/running-on-docker) · [Filestream](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-filestream)
-
-</div>
+Documentation: [Filebeat Docker](https://www.elastic.co/docs/reference/beats/filebeat/running-on-docker) · [Filestream](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-filestream)

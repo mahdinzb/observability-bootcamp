@@ -1,18 +1,12 @@
-<div dir="rtl" align="right">
+# APM Server — Chapter 9
 
-# APM Server — فصل ۹
+APM agents inside applications send transactions, spans, errors, and APM metrics to APM Server. APM Server receives them and writes them to Elasticsearch; Kibana displays the data.
 
-Agentهای APM داخل اپلیکیشن، اطلاعات Transaction، Span، Error و متریک‌های APM را به APM Server می‌فرستند. APM Server آن‌ها را دریافت می‌کند و در Elasticsearch می‌نویسد؛ Kibana اطلاعات را نمایش می‌دهد.
+## Prerequisites
 
-## پیش‌نیاز
+Elasticsearch and Kibana from Chapter 8 must be running on the shared observability network. Filebeat is needed for log/trace correlation, but it is not required for trace ingestion itself.
 
-Elasticsearch و Kibana فصل ۸ در حال اجرا، شبکه observability مشترک. Filebeat برای ارتباط log/trace لازم است، اما برای ingest خود trace اجباری نیست.
-
-## اجرا
-
-</div>
-
-<div dir="ltr" align="left">
+## Start APM Server
 
 ```bash
 cd /opt/observability-bootcamp/manual/apm-server
@@ -24,46 +18,32 @@ sudo docker compose logs --tail=80 apm-server
 curl -i http://127.0.0.1:8200/
 ```
 
-</div>
+The image is `docker.elastic.co/apm/apm-server:9.6.0`. It listens on 0.0.0.0:8200 inside the container so other containers on the same network can reach it. The host publishes `0.0.0.0:8200`, accessible at `http://VM_IP:8200` on the private network. Agents use `apm-server:8200` within the Docker network. Output goes to `http://elasticsearch:9200`. The `-E` flag overrides settings and `-e` sends logs to stderr.
 
-<div dir="rtl" align="right">
+## Is Elastic Package Registry required?
 
-ایمیج `docker.elastic.co/apm/apm-server:9.6.0` است. در کانتینر روی 0.0.0.0:8200 گوش می‌دهد تا سایر کانتینرهای همان شبکه به آن برسند؛ پورت میزبان روی `0.0.0.0:8200` منتشر شده و در شبکه خصوصی با `http://VM_IP:8200` قابل دسترسی است. نام `apm-server:8200` از داخل شبکه برای Agentها معتبر است. خروجی به `http://elasticsearch:9200` است. `-E` برای override تنظیمات و `-e` برای ارسال Logs به stderr است.
+This setup runs **standalone APM Server version 9.x**, not Fleet-managed Elastic Agent or APM integration. Starting with version 9, Elasticsearch includes the built-in apm-data functionality for APM templates and pipelines. This standalone lab ingestion path therefore does not require a separate Fleet or Elastic Package Registry deployment. In version 8 and integration-based workflows, package installation and access to EPR may be prerequisites. Do not confuse those workflows with Chapter 9. See the [official APM 9 upgrade documentation](https://www.elastic.co/docs/solutions/observability/apm/upgrade-to-version-9).
 
-## آیا Elastic Package Registry لازم است؟
+This Compose configuration is for an isolated lab only and uses no secret token, authentication, or TLS. In production, enable secure transport and authentication for APM agents and TLS/authentication for Elasticsearch. Do not expose this endpoint publicly.
 
-در این روش **Standalone APM Server نسخه 9.x** را اجرا می‌کنیم، نه Fleet-managed Elastic Agent/APM integration. از نسخه 9، Elasticsearch دارای قابلیت built-in apm-data برای مدیریت template/pipelineهای APM است؛ به این دلیل برای مسیر ingest standalone این lab نیازی به اجرای جداگانه Fleet یا Elastic Package Registry نداریم. در نسخه 8 و workflow مبتنی بر integration، نصب package و دسترسی به EPR می‌تواند بخشی از پیش‌نیاز باشد؛ این روش را با روش فصل ۹ یکی ندانید. [مستندات رسمی تغییرات APM 9](https://www.elastic.co/docs/solutions/observability/apm/upgrade-to-version-9).
+## Test ingestion
 
-این Compose صرفاً برای lab ایزوله است و secret token/auth و TLS ندارد. در Production ارسال امن و احراز هویت APM Agents و TLS/احراز هویت Elasticsearch را فعال کنید؛ آدرس را عمومی نکنید.
-
-## تست Ingestion
-
-پاسخ 200 به / نشان‌دهنده listener است، نه تضمین ذخیره‌سازی trace. [APM Demo](../apm-demo/) را اجرا و درخواست بسازید، سپس:
-
-</div>
-
-<div dir="ltr" align="left">
+A 200 response at / confirms the listener is available, not that traces are stored. Start [APM Demo](../apm-demo/) and generate requests, then run:
 
 ```bash
 curl -fsS 'http://127.0.0.1:9200/_data_stream/traces-apm-*?pretty'
 curl -fsS 'http://127.0.0.1:9200/traces-apm-*/_count?pretty'
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-کمی صبر کنید تا agent گزارش را batch کند و داده index/refresh شود. در Kibana → Observability → APM / Applications → Services، سرویس Order و Payment را مشاهده کنید. ممکن است برچسب منو در نسخه‌های مختلف تغییر کند.
+Allow time for agents to batch reports and for data to be indexed and refreshed. In Kibana → Observability → APM / Applications → Services, locate Order and Payment. Menu labels may vary across versions.
 
 ### Troubleshooting
 
-- listener up، ولی trace نیست: Agent enabled، Server URL، نام سرویس و network، Logs برنامه و APM Server، ES cluster health و Data Stream را بررسی کنید.
-- DNS error: هر دو برنامه APM و Server باید عضو observability باشند.
-- نسخه‌ها: ES، Kibana و APM Server هم‌نسخه‌ی 9.6.0 هستند؛ تنظیمات را بدون بررسی سازگاری به نسخه 8 منتقل نکنید.
-- توقف: `sudo docker compose stop`؛ داده‌های APM در Elasticsearch ذخیره شده‌اند.
+- Listener is up but traces are missing: check agent enablement, server URL, service names, network, application and APM Server logs, Elasticsearch health, and data streams.
+- DNS error: both APM applications and the server must join the observability network.
+- Version compatibility: Elasticsearch, Kibana, and APM Server all use 9.6.0. Do not apply these settings to version 8 without checking compatibility.
+- Stop with `sudo docker compose stop`; APM data is stored in Elasticsearch.
 
-مستندات: [Standalone APM Server](https://www.elastic.co/docs/solutions/observability/apm/apm-server/binary) · [APM v9 changes](https://www.elastic.co/docs/solutions/observability/apm/upgrade-to-version-9)
+Documentation: [Standalone APM Server](https://www.elastic.co/docs/solutions/observability/apm/apm-server/binary) · [APM v9 changes](https://www.elastic.co/docs/solutions/observability/apm/upgrade-to-version-9)
 
-> توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).
-
-</div>
+> Replace `VM_IP` with the VM's private IPv4 address. Run only on an isolated lab network. See the [access and loopback guide](../README.md).

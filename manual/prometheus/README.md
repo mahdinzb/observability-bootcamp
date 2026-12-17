@@ -1,24 +1,18 @@
-<div dir="rtl" align="right">
+# Prometheus — Chapter 5
 
-# Prometheus — فصل ۵
+Prometheus periodically pulls metrics, stores them with timestamps and labels, and makes them available through PromQL.
 
-Prometheus متریک‌ها را با Pull دوره‌ای جمع می‌کند، با Timestamp و Label ذخیره می‌کند و با PromQL در اختیارتان می‌گذارد.
+## Files
 
-## فایل‌ها
+- `compose.yaml`: image `prom/prometheus:v3.13.7`, port 9090, seven-day retention.
+- `prometheus.initial.yml`: self-scraping only, for the first learning step.
+- `prometheus.yml`: full configuration with three jobs: `prometheus`, `node`, and `checkout`.
 
-- `compose.yaml`: ایمیج `prom/prometheus:v3.13.7`، پورت 9090، retention هفت روز.
-- `prometheus.initial.yml`: فقط self-scrape برای شروع آموزش.
-- `prometheus.yml`: کانفیگ کامل با سه Job یعنی `prometheus`، `node` و `checkout`.
+`network_mode: host` provides simple access to Node Exporter and Checkout through the host's loopback interface. A `ports` section is not needed in host networking. Prometheus listens on `0.0.0.0:9090` so both loopback and the VM's private network can reach it. The configuration is mounted read-only and the `prometheus_data` volume stores historical metrics.
 
-`network_mode: host` برای دسترسی ساده به Node Exporter و Checkout روی loopback میزبان است. در این حالت بخش `ports` لازم نیست؛ خود Prometheus روی `0.0.0.0:9090` گوش می‌دهد تا هم loopback و هم شبکه خصوصی VM قابل استفاده باشد. کانفیگ به‌صورت read-only mount می‌شود و Volume `prometheus_data` تاریخچه را نگه می‌دارد.
+## Startup
 
-## راه‌اندازی
-
-از پوشه همین ابزار:
-
-</div>
-
-<div dir="ltr" align="left">
+From this tool's directory:
 
 ```bash
 cd /opt/observability-bootcamp/manual/prometheus
@@ -30,15 +24,7 @@ curl -fsS http://127.0.0.1:9090/-/ready
 sudo docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-برای اجرای مرحله‌ای از self-scrape، قبل از اولین start نسخه کامل را پشتیبان بگیرید. اگر فایل را قبلاً تغییر داده‌اید، از اسم پشتیبان جدید استفاده کنید:
-
-</div>
-
-<div dir="ltr" align="left">
+To begin with self-scraping only, back up the full configuration before the first start. If you have previously modified the file, use a new backup name:
 
 ```bash
 cp -n prometheus.yml prometheus.full.yml.bak
@@ -46,15 +32,7 @@ cp prometheus.initial.yml prometheus.yml
 sudo docker compose up -d
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-پس از بالا آمدن [Node Exporter](../node-exporter/) و [Checkout Metrics](../checkout-metrics/) jobهای زیر را به همان فهرست `scrape_configs` اضافه کنید (یا نسخه کامل پشتیبان را بعد از مقایسه برگردانید):
-
-</div>
-
-<div dir="ltr" align="left">
+Once [Node Exporter](../node-exporter/) and [Checkout Metrics](../checkout-metrics/) are running, append the following jobs to the same `scrape_configs` list (or restore the backed-up full configuration after comparing it):
 
 ```yaml
   - job_name: node
@@ -65,34 +43,18 @@ sudo docker compose up -d
       - targets: ["127.0.0.1:8082"]
 ```
 
-</div>
-
-<div dir="rtl" align="right">
-
-`scrape_interval: 15s` به معنی فاصله جمع‌آوری نمونه‌ها است؛ `job_name` نام گروه هدف و `static_configs` لیست مقصدها است. مسیر scrape پیش‌فرض `/metrics` است. مراقب indent در YAML باشید.
-
-</div>
-
-<div dir="ltr" align="left">
+`scrape_interval: 15s` sets how often Prometheus collects samples. `job_name` identifies a target group, and `static_configs` defines the list of targets. The default scrape path is `/metrics`. Pay close attention to YAML indentation.
 
 ```bash
 sudo docker compose run --rm --no-deps --entrypoint promtool prometheus check config /etc/prometheus/prometheus.yml
 sudo docker compose up -d --force-recreate prometheus
 ```
 
-</div>
+A controlled container recreation ensures the updated file is visible even if the editor saved it with a new inode. The historical data volume is preserved. In production, choose a reload method appropriate to your architecture.
 
-<div dir="rtl" align="right">
+## Verify in the UI
 
-بازسازی کنترل‌شده باعث می‌شود حتی اگر ادیتور فایل را با inode جدید ذخیره کرده باشد کانتینر فایل جدید را ببیند؛ Volume تاریخچه حفظ می‌شود. در Production روش reload را مطابق معماری خود انتخاب کنید.
-
-## تست در UI
-
-از لپ‌تاپ در شبکه خصوصی وارد `http://VM_IP:9090` شوید و در Targets وضعیت هدف‌ها را بررسی کنید. Jobهایی که هنوز ابزارشان اجرا نشده DOWN هستند. با اجرای هر target و گذشت یک یا چند scrape، باید UP شود.
-
-</div>
-
-<div dir="ltr" align="left">
+Open `http://VM_IP:9090` from your laptop on the private network and check target status under Targets. Jobs whose tools have not started yet appear DOWN. Once each target runs and one or more scrapes complete, it should become UP.
 
 ```promql
 up
@@ -101,34 +63,28 @@ node_memory_MemAvailable_bytes
 rate(node_cpu_seconds_total{mode="idle"}[5m])
 ```
 
-</div>
+## Basic PromQL exercises
 
-<div dir="rtl" align="right">
-
-## تمرین مقدماتی PromQL
-
-| هدف | Query |
+| Goal | Query |
 | --- | --- |
-| مصرف CPU (درصد، به تفکیک instance) | `100 * (1 - avg by(instance)(rate(node_cpu_seconds_total{mode="idle"}[5m])))` |
-| مصرف RAM (درصد) | `100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)` |
-| تعداد درخواست در ثانیه | `sum(rate(checkout_requests_total[5m]))` |
-| تعداد خطا در پنج دقیقه (تقریبی) | `sum(increase(checkout_requests_total{status=~"5.."}[5m]))` |
-| p95 زمان پاسخ (ثانیه) | `histogram_quantile(0.95,sum by(le)(rate(checkout_request_duration_seconds_bucket[5m])))` |
-| تعداد نشست‌های کاری اشغال | `checkout_workers_busy` |
-| صف انتظار | `checkout_queue_waiting` |
+| CPU usage (percentage per instance) | `100 * (1 - avg by(instance)(rate(node_cpu_seconds_total{mode="idle"}[5m])))` |
+| RAM usage (percentage) | `100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)` |
+| Requests per second | `sum(rate(checkout_requests_total[5m]))` |
+| Errors over five minutes (approximate) | `sum(increase(checkout_requests_total{status=~"5.."}[5m]))` |
+| p95 response duration (seconds) | `histogram_quantile(0.95,sum by(le)(rate(checkout_request_duration_seconds_bucket[5m])))` |
+| Busy worker slots | `checkout_workers_busy` |
+| Waiting requests | `checkout_queue_waiting` |
 
-ابتدا ترافیک بسازید و دست‌کم چند scrape منتظر بمانید. Counter معمولاً افزایش می‌یابد (با restart می‌تواند reset شود)، Gauge بالا و پایین می‌رود، Histogram توزیع مشاهدات را در bucketها نگه می‌دارد. `rate` نرخ بر ثانیه است و `increase` افزایش تخمینی در بازه. p95 تخمینی محاسبه‌شده از bucketهاست، نه بیشینه. از Labelهای دارای مقدار نامحدود مانند Request ID در Metric خودداری کنید؛ cardinality بالا هزینه CPU/RAM و Storage ایجاد می‌کند.
+Generate traffic first and wait for several scrapes. A counter generally increases (it can reset on restart); a gauge can rise or fall; a histogram stores observations in buckets. `rate` gives the per-second rate and `increase` estimates growth over the range. p95 is estimated from buckets, not the maximum. Avoid labels with unbounded values such as request IDs; high cardinality increases CPU, RAM, and storage costs.
 
-## عیب‌یابی و نگهداری
+## Troubleshooting and maintenance
 
-- Targets DOWN: با curl از میزبان همان آدرس target را بررسی کنید؛ `up=0` یعنی scrape ناموفق نه الزاماً خاموش بودن کل سیستم.
-- داده خالی: نام metric، label، بازه زمانی و مقدار `up` را بررسی کنید. نبود داده با صفر یکی نیست.
-- اگر با تغییر YAML خطای start دارید، `promtool` و Logs را بررسی کنید.
-- `--storage.tsdb.retention.time=7d` نگهداری زمانی را تنظیم می‌کند؛ برای Production اندازه دیسک و retention جداگانه محاسبه شوند.
-- `sudo docker compose stop` سرویس را متوقف می‌کند؛ تاریخچه در Volume می‌ماند.
+- Targets DOWN: curl the same target address from the host. `up=0` means the scrape failed, not necessarily that the entire system is down.
+- Missing data: check metric name, labels, time range, and `up`. No data is not the same as zero.
+- Startup errors after a YAML change: inspect `promtool` output and logs.
+- `--storage.tsdb.retention.time=7d` sets time-based retention. Calculate disk capacity and retention separately for production.
+- `sudo docker compose stop` stops the service; historical data remains in the volume.
 
-مستندات: [Installation](https://prometheus.io/docs/prometheus/latest/installation/) · [Configuration](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) · [PromQL functions](https://prometheus.io/docs/prometheus/latest/querying/functions/)
+Documentation: [Installation](https://prometheus.io/docs/prometheus/latest/installation/) · [Configuration](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) · [PromQL functions](https://prometheus.io/docs/prometheus/latest/querying/functions/)
 
-> توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).
-
-</div>
+> Replace `VM_IP` with the VM's private IPv4 address. Run only on an isolated lab network. See the [access and loopback guide](../README.md).
