@@ -2,8 +2,8 @@
 **/__pycache__/
 *.py[cod]
 **/logs/
-manual/observability-logs/*
-!manual/observability-logs/README.md
+observability-logs/*
+!observability-logs/README.md
 **/.env
 **/.env.*
 !**/.env.example
@@ -11,3 +11,7 @@ manual/observability-logs/*
 *.bak
 *.pre-kuma.*
 *.log
+
+# Old layout runtime files may remain after migration
+manual/**/logs/
+manual/observability-logs/*
