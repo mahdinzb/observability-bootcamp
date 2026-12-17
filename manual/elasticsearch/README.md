@@ -10,7 +10,7 @@ Elasticsearch داده‌های ساختاریافته لاگ/Trace را Index �
 - `discovery.type: single-node`: بدون ساخت Cluster چند node.
 - `xpack.security.enabled: "false"`: فقط برای lab خصوصی. در Production امنیت، TLS و یوزر/دسترسی فعال لازم است.
 - `mem_limit: 2g`: سقف حافظه کانتینرِ آموزشی؛ کوچک و نه sizing production.
-- `127.0.0.1:9200:9200`: API از VM؛ سایر کانتینرهای مشترک از `http://elasticsearch:9200`.
+- `0.0.0.0:9200:9200`: API از VM و شبکه خصوصی؛ از لپ‌تاپ `http://VM_IP:9200`؛ سایر کانتینرهای مشترک از `http://elasticsearch:9200`.
 - named volume `elasticsearch_data`: داده روی restart می‌ماند.
 
 ```bash
@@ -56,3 +56,5 @@ sudo docker system df
 - `sudo docker compose stop` داده را حفظ می‌کند. Public exposure ممنوع.
 
 مستندات: [Docker](https://www.elastic.co/docs/deploy-manage/deploy/self-managed/install-elasticsearch-docker-prod) · [Data streams](https://www.elastic.co/docs/manage-data/data-store/data-streams) · [ILM](https://www.elastic.co/docs/manage-data/lifecycle/index-lifecycle-management)
+
+> توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).

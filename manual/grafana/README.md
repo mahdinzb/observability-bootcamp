@@ -12,9 +12,9 @@ sudo docker compose up -d
 curl -fsS http://127.0.0.1:3000/api/health
 ```
 
-ایمیج `grafana/grafana:13.4.0-ubuntu` است. حالت host استفاده شده و `GF_SERVER_HTTP_ADDR` روی 127.0.0.1 تنظیم شده است. Volume `grafana_data` داشبوردها، Data Source و Ruleها را نگه می‌دارد.
+ایمیج `grafana/grafana:13.4.0-ubuntu` است. حالت host استفاده شده و `GF_SERVER_HTTP_ADDR` روی `0.0.0.0` تنظیم شده است. Volume `grafana_data` داشبوردها، Data Source و Ruleها را نگه می‌دارد.
 
-از [http://localhost:3000](http://localhost:3000) با SSH tunnel وارد شوید. ورود اولیه در نصب تازه admin/admin است؛ بلافاصله رمز را تغییر دهید. اگر از Volume قبلی استفاده می‌کنید، رمز قبلی برقرار است.
+از لپ‌تاپ در شبکه خصوصی وارد `http://VM_IP:3000` شوید. ورود اولیه در نصب تازه admin/admin است؛ بلافاصله رمز را تغییر دهید. اگر از Volume قبلی استفاده می‌کنید، رمز قبلی برقرار است.
 
 1. از Connections → Data sources، Add data source و Prometheus را انتخاب کنید.
 2. URL برابر `http://127.0.0.1:9090` باشد؛ از دید فرایند Grafana حالت host است، پس به Prometheus VM دسترسی دارد.
@@ -93,3 +93,5 @@ Threshold آموزشی مثلاً بالاتر از 20٪ و Pending برابر 1
 - `sudo docker compose stop` داده persistent را حذف نمی‌کند.
 
 مستندات: [Grafana Docker](https://grafana.com/docs/grafana/latest/setup-grafana/installation/docker/) · [Prometheus Data Source](https://grafana.com/docs/grafana/latest/datasources/prometheus/) · [Alerting](https://grafana.com/docs/grafana/latest/alerting/) · [Email contact point](https://grafana.com/docs/grafana/latest/alerting/configure-notifications/manage-contact-points/integrations/configure-email/)
+
+> توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).

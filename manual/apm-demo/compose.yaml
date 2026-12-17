@@ -7,7 +7,7 @@ services:
       SERVICE_ROLE: order
       ELASTIC_APM_SERVICE_NAME: order-api
     ports:
-      - "127.0.0.1:8081:8080"
+      - "0.0.0.0:8081:8080"
     volumes:
       - ../observability-logs:/logs
 

@@ -8,7 +8,7 @@ Prometheus متریک‌ها را با Pull دوره‌ای جمع می‌کند
 - `prometheus.initial.yml`: فقط self-scrape برای شروع آموزش.
 - `prometheus.yml`: کانفیگ کامل با سه Job یعنی `prometheus`، `node` و `checkout`.
 
-`network_mode: host` برای دسترسی ساده به Node Exporter و Checkout روی loopback میزبان است. در این حالت بخش `ports` لازم نیست؛ خود Prometheus فقط روی 127.0.0.1 گوش می‌دهد. کانفیگ به‌صورت read-only mount می‌شود و Volume `prometheus_data` تاریخچه را نگه می‌دارد.
+`network_mode: host` برای دسترسی ساده به Node Exporter و Checkout روی loopback میزبان است. در این حالت بخش `ports` لازم نیست؛ خود Prometheus روی `0.0.0.0:9090` گوش می‌دهد تا هم loopback و هم شبکه خصوصی VM قابل استفاده باشد. کانفیگ به‌صورت read-only mount می‌شود و Volume `prometheus_data` تاریخچه را نگه می‌دارد.
 
 ## راه‌اندازی
 
@@ -54,7 +54,7 @@ sudo docker compose up -d --force-recreate prometheus
 
 ## تست در UI
 
-از لپ‌تاپ با SSH tunnel وارد [http://localhost:9090](http://localhost:9090) شوید و در Targets وضعیت هدف‌ها را بررسی کنید. Jobهایی که هنوز ابزارشان اجرا نشده DOWN هستند. با اجرای هر target و گذشت یک یا چند scrape، باید UP شود.
+از لپ‌تاپ در شبکه خصوصی وارد `http://VM_IP:9090` شوید و در Targets وضعیت هدف‌ها را بررسی کنید. Jobهایی که هنوز ابزارشان اجرا نشده DOWN هستند. با اجرای هر target و گذشت یک یا چند scrape، باید UP شود.
 
 ```promql
 up
@@ -86,3 +86,5 @@ rate(node_cpu_seconds_total{mode="idle"}[5m])
 - `sudo docker compose stop` سرویس را متوقف می‌کند؛ تاریخچه در Volume می‌ماند.
 
 مستندات: [Installation](https://prometheus.io/docs/prometheus/latest/installation/) · [Configuration](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) · [PromQL functions](https://prometheus.io/docs/prometheus/latest/querying/functions/)
+
+> توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).

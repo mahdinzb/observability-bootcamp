@@ -62,3 +62,7 @@ seq 1 80 | xargs -P 8 -I{} curl -fsS --max-time 20 -o /dev/null http://127.0.0.1
 - اگر نمودار flat است، ترافیک تولید کنید و بازه طولانی‌تر بگیرید؛ scrape هر 15s است.
 - بررسی لاگ: `sudo docker compose logs --tail=80` یا `sudo tail -n 10 logs/demo.ndjson`.
 - برای توقف از `sudo docker compose stop` استفاده کنید.
+
+## دسترسی از لپ‌تاپ
+
+روی شبکه خصوصی ایزوله، آدرس `http://VM_IP:8082/health` قابل استفاده است؛ داخل VM دستورات curl همچنان با loopback اجرا می‌شوند. [راهنمای شبکه](../README.md).

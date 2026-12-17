@@ -18,7 +18,7 @@ sudo docker compose logs --tail=80 apm-server
 curl -i http://127.0.0.1:8200/
 ```
 
-ایمیج `docker.elastic.co/apm/apm-server:9.6.0` است. در کانتینر روی 0.0.0.0:8200 گوش می‌دهد تا سایر کانتینرهای همان شبکه به آن برسند؛ پورت میزبان فقط روی `127.0.0.1:8200` منتشر شده. نام `apm-server:8200` از داخل شبکه برای Agentها معتبر است. خروجی به `http://elasticsearch:9200` است. `-E` برای override تنظیمات و `-e` برای ارسال Logs به stderr است.
+ایمیج `docker.elastic.co/apm/apm-server:9.6.0` است. در کانتینر روی 0.0.0.0:8200 گوش می‌دهد تا سایر کانتینرهای همان شبکه به آن برسند؛ پورت میزبان روی `0.0.0.0:8200` منتشر شده و در شبکه خصوصی با `http://VM_IP:8200` قابل دسترسی است. نام `apm-server:8200` از داخل شبکه برای Agentها معتبر است. خروجی به `http://elasticsearch:9200` است. `-E` برای override تنظیمات و `-e` برای ارسال Logs به stderr است.
 
 ## آیا Elastic Package Registry لازم است؟
 
@@ -45,3 +45,5 @@ curl -fsS 'http://127.0.0.1:9200/traces-apm-*/_count?pretty'
 - توقف: `sudo docker compose stop`؛ داده‌های APM در Elasticsearch ذخیره شده‌اند.
 
 مستندات: [Standalone APM Server](https://www.elastic.co/docs/solutions/observability/apm/apm-server/binary) · [APM v9 changes](https://www.elastic.co/docs/solutions/observability/apm/upgrade-to-version-9)
+
+> توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).

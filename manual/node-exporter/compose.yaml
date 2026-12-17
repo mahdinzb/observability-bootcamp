@@ -7,6 +7,6 @@ services:
     pid: host
     command:
       - --path.rootfs=/host
-      - --web.listen-address=127.0.0.1:9100
+      - --web.listen-address=0.0.0.0:9100
     volumes:
       - /:/host:ro,rslave

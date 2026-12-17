@@ -38,6 +38,8 @@ validate all Compose files. Does not pull images or start containers.
 No customized files are overwritten; no containers, Docker networks,
 or volumes are removed. Docker daemon settings and mirrors are not changed.
 Elasticsearch security is disabled for this private, synthetic-data lab.
+Published endpoints bind to all IPv4 interfaces; use only an isolated trusted
+lab network. Never expose or forward these ports to the Internet.
 HELP
 }
 while (($#)); do
@@ -200,7 +202,7 @@ services:
       SERVICE_ROLE: order
       ELASTIC_APM_SERVICE_NAME: order-api
     ports:
-      - "127.0.0.1:8081:8080"
+      - "0.0.0.0:8081:8080"
     volumes:
       - ../observability-logs:/logs
 
@@ -241,7 +243,7 @@ services:
       - -E
       - 'output.elasticsearch.hosts=["http://elasticsearch:9200"]'
     ports:
-      - "127.0.0.1:8200:8200"
+      - "0.0.0.0:8200:8200"
 
 networks:
   default:
@@ -412,7 +414,7 @@ services:
     container_name: checkout-logging
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8080:8080"
+      - "0.0.0.0:8080:8080"
     volumes:
       - ../observability-logs:/logs
 OBSERVABILITY_FILE_12_END
@@ -580,7 +582,7 @@ services:
     container_name: checkout-metrics
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8082:8080"
+      - "0.0.0.0:8082:8080"
     volumes:
       - ./logs:/logs
 OBSERVABILITY_FILE_17_END
@@ -597,7 +599,7 @@ services:
       xpack.security.enabled: "false"
     mem_limit: 2g
     ports:
-      - "127.0.0.1:9200:9200"
+      - "0.0.0.0:9200:9200"
     volumes:
       - elasticsearch_data:/usr/share/elasticsearch/data
 
@@ -692,7 +694,7 @@ services:
     restart: unless-stopped
     network_mode: host
     environment:
-      GF_SERVER_HTTP_ADDR: 127.0.0.1
+      GF_SERVER_HTTP_ADDR: 0.0.0.0
     volumes:
       - grafana_data:/var/lib/grafana
 
@@ -711,7 +713,7 @@ services:
       ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
     mem_limit: 2g
     ports:
-      - "127.0.0.1:5601:5601"
+      - "0.0.0.0:5601:5601"
 
 networks:
   default:
@@ -730,7 +732,7 @@ services:
     pid: host
     command:
       - --path.rootfs=/host
-      - --web.listen-address=127.0.0.1:9100
+      - --web.listen-address=0.0.0.0:9100
     volumes:
       - /:/host:ro,rslave
 OBSERVABILITY_FILE_31_END
@@ -746,11 +748,13 @@ or Docker configuration files. Generated files are root-owned when prepared
 with sudo; edit them with sudo.
 
 **PRIVATE LAB ONLY.** Elasticsearch security is disabled for synthetic data.
-Never expose these services to the public internet. The published ports are
-bound to 127.0.0.1 on the VM. Node Exporter has read-only access to the host
-filesystem, host PID namespace and host networking to collect host metrics.
-Uptime Kuma uses host networking and binds its web UI to 127.0.0.1
-so it can check the loopback-only Checkout service.
+Published ports bind to 0.0.0.0 (all IPv4 interfaces) on the VM for direct
+access from your laptop on an isolated trusted private network. Elasticsearch
+and APM are unauthenticated: never expose ports to the Internet or untrusted
+networks. Restrict access at the network boundary, including Docker-published
+ports. Node Exporter has read-only access to the host filesystem, host PID
+namespace and host networking. Kuma uses host networking to check Checkout
+on loopback. Internal scrape targets and Docker service names are unchanged.
 Full stack is designed for native Docker Engine on Ubuntu Linux, not Docker
 Desktop or rootless Docker. Recommended starting resources: 8 GB RAM and
 20 GB free disk; 12 GB RAM is more comfortable for the full stack. Monitor
@@ -827,7 +831,7 @@ sudo docker compose ps
 sudo /opt/observability-lab/labctl.sh test kuma
 ```
 
-Open localhost:3001 through the SSH tunnel below. Create the initial admin
+Open http://VM_IP:3001 from the trusted private network. Create the initial admin
 account, then create two HTTP(s) monitors (30-second interval for the lab):
 
 - Checkout Health: http://127.0.0.1:8082/health
@@ -866,13 +870,25 @@ Contact points, then create the alert rule in the lesson.
 
 ## Access from the laptop
 
-Create tunnels from your laptop (replace SSH_USER and VM_IP):
+Find the private VM IPv4 address with `ip -br -4 addr`. On your laptop, open
+http://VM_IP:9090 (Prometheus), http://VM_IP:9100/metrics (Node Exporter),
+http://VM_IP:3000 (Grafana), http://VM_IP:3001 (Kuma), http://VM_IP:5601 (Kibana),
+http://VM_IP:9200 (Elasticsearch), http://VM_IP:8200 (APM Server),
+http://VM_IP:8082/health (Checkout Metrics), http://VM_IP:8080/health (Checkout Logging)
+or http://VM_IP:8081/health (Order API). Replace VM_IP with your actual IP.
+No SSH tunnel is needed on the isolated private network. VM-local curl commands
+still use 127.0.0.1; Payment API and Filebeat remain internal.
+
+Optional loopback-only mode: change the host listener and published host port
+bind addresses in the ten Compose files back to 127.0.0.1 before startup (do
+not change the APM Server container listener or internal targets). Then create
+tunnels from your laptop (replace SSH_USER and VM_IP):
 
 ```bash
 ssh -N -L 9090:127.0.0.1:9090 -L 3000:127.0.0.1:3000 -L 3001:127.0.0.1:3001 -L 5601:127.0.0.1:5601 -L 9200:127.0.0.1:9200 SSH_USER@VM_IP
 ```
 
-Then use localhost:9090, localhost:3000, localhost:3001 and localhost:5601 in your browser.
+In the optional tunnel mode, use localhost:9090, localhost:3000, localhost:3001 and localhost:5601 in your browser.
 
 ## Status and safe shutdown
 
@@ -1210,7 +1226,7 @@ services:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=7d
-      - --web.listen-address=127.0.0.1:9090
+      - --web.listen-address=0.0.0.0:9090
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
@@ -1260,7 +1276,7 @@ services:
     restart: unless-stopped
     network_mode: host
     environment:
-      UPTIME_KUMA_HOST: "127.0.0.1"
+      UPTIME_KUMA_HOST: "0.0.0.0"
     volumes:
       - kuma_data:/app/data
 

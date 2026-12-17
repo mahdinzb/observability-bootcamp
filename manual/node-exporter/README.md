@@ -17,7 +17,7 @@ curl -fsS http://127.0.0.1:9100/metrics | grep '^node_memory_MemAvailable_bytes'
 ## نکات Compose
 
 - ایمیج: `prom/node-exporter:v1.13.1`.
-- `network_mode: host`: شبکه VM را مشاهده می‌کند و روی 127.0.0.1:9100 گوش می‌دهد.
+- `network_mode: host`: شبکه VM را مشاهده می‌کند و روی `0.0.0.0:9100` گوش می‌دهد. از لپ‌تاپ `http://VM_IP:9100/metrics` قابل دسترسی است.
 - `pid: host`: namespace فرایندهای میزبان، برای هدف جمع‌آوری داده host.
 - `/:/host:ro,rslave`: فایل‌سیستم میزبان در مسیر /host به‌صورت خواندنی mount می‌شود؛ rslave تغییرات mount زیرشاخه‌ها را از host به container منتقل می‌کند.
 - `--path.rootfs=/host`: به exporter می‌گوید root میزبان از کجا قابل مشاهده است.
@@ -47,3 +47,5 @@ curl -fsS http://127.0.0.1:9100/metrics | grep '^node_memory_MemAvailable_bytes'
 اگر target DOWN است، Logs، port 9100، listener و آدرس تنظیم‌شده در Prometheus را بررسی کنید.
 
 مستندات: [node_exporter](https://github.com/prometheus/node_exporter#docker)
+
+> توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).

@@ -75,3 +75,7 @@ sudo docker compose logs --tail=80 order-api payment-api
 - `sudo docker compose stop` دو سرویس را متوقف می‌کند؛ فایل‌های لاگ/ES حفظ می‌شوند.
 
 مستندات: [Elastic APM Python Agent](https://www.elastic.co/docs/reference/apm/agents/python)
+
+## دسترسی از لپ‌تاپ
+
+روی شبکه خصوصی ایزوله، آدرس `http://VM_IP:8081/health` قابل استفاده است؛ داخل VM دستورات curl همچنان با loopback اجرا می‌شوند. [راهنمای شبکه](../README.md).

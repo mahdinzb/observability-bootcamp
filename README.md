@@ -18,7 +18,7 @@
 - یک VM خصوصی Ubuntu/Linux با Docker Engine اصلی Linux و Docker Compose v2 (نه Docker Desktop/Rootless).
 - پیشنهاد برای شروع کل مجموعه: ۴ vCPU، حداقل حدود ۸ GB RAM و ۲۰ GB فضای خالی؛ برای اجرای هم‌زمان Elastic و سایر ابزارها ۱۲ GB RAM و فضای بیشتر راحت‌تر است. میزان واقعی مصرف به داده‌ها و مدت کار بستگی دارد.
 - دسترسی SSH، Git، curl، Python 3 (برای ابزار کمکی اختیاری)، دسترسی به رجیستری ایمیج‌ها و PyPI برای ساخت اپلیکیشن APM.
-- محیط شخصی و ایزوله. **برای Production نیست.** امنیت Elasticsearch در این lab غیرفعال است؛ سرویس‌های وب روی loopback VM گوش می‌دهند. Node Exporter نیز برای دیدن وضعیت host به فایل‌سیستم و PID namespace میزبان دسترسی خواندنی دارد.
+- محیط شخصی و ایزوله. **برای Production نیست.** امنیت Elasticsearch در این lab غیرفعال است؛ پورت‌های منتشرشده روی همه رابط‌های IPv4 ماشین (`0.0.0.0`) گوش می‌دهند تا از شبکه خصوصی قابل دسترسی باشند. فقط در شبکه ایزوله و مورد اعتماد اجرا کنید؛ پورت‌ها را به اینترنت یا شبکه غیرقابل اعتماد باز نکنید. Node Exporter نیز برای دیدن وضعیت host به فایل‌سیستم و PID namespace میزبان دسترسی خواندنی دارد.
 
 راهنمای نصب رسمی Docker: [Docker Engine on Ubuntu](https://docs.docker.com/engine/install/ubuntu/). اگر Docker از قبل نصب است آن را حذف/نصب مجدد نکنید.
 
@@ -91,22 +91,26 @@ cd /opt/observability-bootcamp/manual
 
 ## پورت‌ها و دسترسی
 
-پورت‌های زیر روی خود VM قابل استفاده‌اند. از لپ‌تاپ به وسیله SSH tunnel وصل شوید (راهنمای کامل در بخش دستی).
+از لپ‌تاپ مستقیماً با IP خصوصی VM وصل شوید؛ SSH tunnel لازم نیست. با `ip -br -4 addr` روی VM آدرس را پیدا کنید و در جدول به جای `VM_IP` قرار دهید. دستورات curl داخل VM همچنان از `127.0.0.1` استفاده می‌کنند. برای حالت فقط loopback و نکات امنیتی، [راهنمای دستی](manual/README.md) را ببینید.
 
-| ابزار | آدرس روی VM |
+| ابزار | آدرس از لپ‌تاپ در شبکه خصوصی |
 | --- | --- |
-| Prometheus | http://127.0.0.1:9090 |
-| Node Exporter | http://127.0.0.1:9100/metrics |
-| Checkout Metrics | http://127.0.0.1:8082/health |
-| Uptime Kuma | http://127.0.0.1:3001 |
-| Grafana | http://127.0.0.1:3000 |
-| Elasticsearch | http://127.0.0.1:9200 |
-| Kibana | http://127.0.0.1:5601 |
-| Checkout Logging | http://127.0.0.1:8080/health |
+| Prometheus | http://VM_IP:9090 |
+| Node Exporter | http://VM_IP:9100/metrics |
+| Checkout Metrics | http://VM_IP:8082/health |
+| Uptime Kuma | http://VM_IP:3001 |
+| Grafana | http://VM_IP:3000 |
+| Elasticsearch | http://VM_IP:9200 |
+| Kibana | http://VM_IP:5601 |
+| Checkout Logging | http://VM_IP:8080/health |
 | Filebeat | بدون پورت عمومی؛ ارسال به Elasticsearch |
-| APM Server | http://127.0.0.1:8200 |
-| Order API | http://127.0.0.1:8081/health |
+| APM Server | http://VM_IP:8200 |
+| Order API | http://VM_IP:8081/health |
 | Payment API | فقط شبکه داخلی Docker |
+
+## به‌روزرسانی نصب قبلی
+
+`git pull` فقط ریپو را به‌روز می‌کند. در روش اسکریپت، فایل‌های ایجادشده در `/opt/<tool>` مستقل هستند. اسکریپت عمداً فایل‌های تغییرکرده را overwrite نمی‌کند. از فایل‌های نصب‌شده بکاپ بگیرید و فقط آدرس bind/listener را مطابق Compose جدید اصلاح کنید؛ سپس برای سرویس مربوطه `sudo docker compose up -d` بزنید. کانفیگ‌های داخلی و Volumeها را دست نزنید. [جزئیات مهاجرت](manual/README.md).
 
 ## نکات ضروری
 

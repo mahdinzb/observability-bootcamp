@@ -17,10 +17,10 @@ curl -fsS http://127.0.0.1:3001/ >/dev/null
 
 - ایمیج `louislam/uptime-kuma:2` (tag شاخه ۲ متحرک است؛ نسخه دقیق آزمایش‌شده را برای تکرار ضبط ثبت کنید).
 - `network_mode: host`: دسترسی به Checkout روی loopback میزبان، بدون تغییر انتشار پورت برنامه.
-- `UPTIME_KUMA_HOST=127.0.0.1`: وب UI روی loopback و پورت استاندارد 3001.
+- `UPTIME_KUMA_HOST=0.0.0.0`: وب UI روی همه رابط‌های IPv4 VM و پورت استاندارد 3001.
 - Volume `kuma_data` تنظیمات، حساب‌ها، Monitor و تاریخچه را نگه می‌دارد.
 
-از لپ‌تاپ به [http://localhost:3001](http://localhost:3001) با SSH tunnel متصل شوید و اولین حساب Admin را با رمز غیرتکراری بسازید.
+از لپ‌تاپ در شبکه خصوصی به `http://VM_IP:3001` متصل شوید و اولین حساب Admin را با رمز غیرتکراری بسازید.
 
 ## ساخت دو Monitor
 
@@ -50,9 +50,11 @@ sudo docker compose start checkout-demo
 
 ## عیب‌یابی
 
-- Kuma UI باز نیست: Logs و پورت 3001، SSH tunnel و listener را بررسی کنید.
+- Kuma UI باز نیست: Logs و پورت 3001، دسترسی شبکه و listener را بررسی کنید.
 - UI باز است ولی Monitor DOWN: از VM همان URL را curl کنید؛ نام URL و HTTP status، timeout و بازه retry را بررسی کنید.
 - تست سلامت UI به‌تنهایی به معنی موفق بودن monitor یا ارسال notification نیست.
 - برای ارسال اعلان واقعی، Notification provider را دستی تنظیم و تست کنید. Secret را در Git ذخیره نکنید.
 
 مستندات: [Uptime Kuma](https://github.com/louislam/uptime-kuma) · [Environment variables](https://github.com/louislam/uptime-kuma/wiki/Environment-Variables)
+
+> توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).

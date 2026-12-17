@@ -153,7 +153,19 @@ curl -i http://127.0.0.1:8081/order/normal
 
 ## ۳. اتصال از سیستم شخصی
 
-تمام endpoint‌های منتشر شده روی loopback VM هستند. از سیستم خودتان (نه داخل VM)، کاربر و IP را جایگزین کنید:
+سرویس‌های منتشرشده روی `0.0.0.0` (همه رابط‌های IPv4 VM) گوش می‌دهند. از سیستم شخصی روی شبکه خصوصی و ایزوله مستقیماً به IP ماشین وصل شوید. روی VM:
+
+```bash
+ip -br -4 addr
+```
+
+از مرورگر لپ‌تاپ `http://VM_IP:9090` برای Prometheus، `http://VM_IP:3000` برای Grafana، `http://VM_IP:3001` برای Kuma و `http://VM_IP:5601` برای Kibana را باز کنید؛ VM_IP را با IP واقعی عوض کنید. [جدول همه پورت‌ها](../README.md) در README اصلی است.
+
+**امنیت:** Elasticsearch و APM بدون احراز هویت هستند و سایر ابزارها ممکن است اطلاعات میزبان را نمایش دهند. شبکه را محدود به میزبان و کلاینت‌های مورد اعتماد کنید؛ از port forwarding روتر، IP عمومی و شبکه مشترک غیرقابل اعتماد استفاده نکنید. برای پورت‌های منتشرشده Docker، محدودیت دسترسی را در سطح شبکه یا قواعد مناسب Docker برقرار کنید. [مستندات Docker](https://docs.docker.com/engine/network/port-publishing/).
+
+### حالت اختیاری فقط loopback
+
+برای محیطی که نمی‌توانید شبکه را ایزوله کنید، قبل از startup آدرس‌های listener در Compose سرویس‌های host-network (Prometheus، Node Exporter، Grafana و Kuma) و بخش `ports` در شش Compose دیگر را از `0.0.0.0` به `127.0.0.1` برگردانید. آدرس listener داخل کانتینر APM Server و ارتباطات داخلی را تغییر ندهید. سپس از لپ‌تاپ تونل بسازید؛ کاربر و IP را جایگزین کنید:
 
 ```bash
 ssh -N \
@@ -170,7 +182,21 @@ ssh -N \
   SSH_USER@VM_IP
 ```
 
-مرورگر را روی `http://localhost:3000` برای Grafana، `http://localhost:9090` برای Prometheus و به همین صورت سایر سرویس‌ها باز کنید. اگر پورت محلی اشغال است، پورت سمت چپ را تغییر دهید. Ctrl+C تونل را می‌بندد؛ سرویس‌های VM باقی می‌مانند.
+در حالت tunnel، مرورگر را روی `http://localhost:3000` برای Grafana، `http://localhost:9090` برای Prometheus و به همین صورت سایر سرویس‌ها باز کنید. اگر پورت محلی اشغال است، پورت سمت چپ را تغییر دهید. Ctrl+C تونل را می‌بندد؛ سرویس‌های VM باقی می‌مانند.
+
+### مهاجرت از نصب قبلی اسکریپت
+
+اگر ابزارها از قبل زیر `/opt/<tool>` نصب شده‌اند، دریافت تغییرات ریپو به‌صورت خودکار روی آن‌ها اعمال نمی‌شود. نمونه برای Prometheus:
+
+```bash
+cd /opt/prometheus
+sudo cp -n compose.yaml compose.yaml.pre-lan.bak
+sudoedit compose.yaml # فقط --web.listen-address=0.0.0.0:9090
+sudo docker compose config --quiet
+sudo docker compose up -d # فقط اگر قصد اجرای همین ابزار را دارید
+```
+
+همین کار را با مقایسه Compose جدید هر ابزار در `manual/` انجام دهید. فایل‌های فعال، SMTP، prometheus.yml، کانفیگ‌ها و Volumeهای موجود را overwrite نکنید. در روش دستی کافی است تغییرات ریپو را دریافت کنید و برای ابزار موردنظر `docker compose up -d` بزنید. آدرس‌های داخلی scrape، Data Source، Monitorها و curlهای VM همچنان loopback باقی می‌مانند.
 
 ## ۴. بررسی خطاهای عمومی
 
@@ -183,7 +209,7 @@ ssh -N \
 - `container name already in use`: روش خودکار یا پروژه دیگری ممکن است کانتینر هم‌نام ایجاد کرده باشد. با `docker inspect CONTAINER` مالکیت را ببینید؛ کورکورانه حذف نکنید.
 - `permission denied`: از sudo در VM استفاده کنید؛ فایل Filebeat باید root-owned و بدون اجازه نوشتن برای group/others باشد.
 - `network observability declared as external, but could not be found`: مرحله ساخت شبکه را انجام دهید.
-- `curl: (7)`: آمادگی سرویس، پورت و SSH tunnel را بررسی کنید.
+- `curl: (7)`: آمادگی سرویس، پورت، IP VM، دسترسی شبکه/فایروال و در صورت استفاده SSH tunnel را بررسی کنید. در Windows می‌توانید `Test-NetConnection VM_IP -Port 9090` را اجرا کنید.
 - وقتی RAM کم است، فصل‌های قبلی را با stop متوقف کنید؛ برای فصل ۹ Logging stack باید فعال بماند.
 
 ## ۵. ابزار کمکی (اختیاری)

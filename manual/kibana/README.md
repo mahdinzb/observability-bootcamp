@@ -16,7 +16,7 @@ sudo docker compose logs --tail=80
 curl -fsS http://127.0.0.1:5601/api/status
 ```
 
-`docker.elastic.co/kibana/kibana:9.6.0` با نسخه Elastic یکسان است؛ `ELASTICSEARCH_HOSTS` نام سرویس در شبکه bridge مشترک observability است. `mem_limit: 2g` و پورت 5601 فقط روی loopback. پس از چند دقیقه وضعیت API باید available شود. در [http://localhost:5601](http://localhost:5601) از طریق SSH tunnel باز کنید.
+`docker.elastic.co/kibana/kibana:9.6.0` با نسخه Elastic یکسان است؛ `ELASTICSEARCH_HOSTS` نام سرویس در شبکه bridge مشترک observability است. `mem_limit: 2g` و پورت 5601 روی همه رابط‌های IPv4 VM منتشر می‌شود. پس از چند دقیقه وضعیت API باید available شود. از لپ‌تاپ در شبکه خصوصی `http://VM_IP:5601` را باز کنید.
 
 ## Discover، پس از شروع Filebeat
 
@@ -48,3 +48,5 @@ service.name: "checkout-demo" and log.level: "error"
 - `sudo docker compose stop` توقف امن؛ Saved Objects در Elasticsearch هستند.
 
 مستندات: [Discover](https://www.elastic.co/docs/explore-analyze/discover) · [KQL](https://www.elastic.co/docs/reference/query-languages/kql) · [Lens](https://www.elastic.co/docs/explore-analyze/visualize/lens)
+
+> توجه: `VM_IP` را با IPv4 خصوصی VM جایگزین کنید. فقط در شبکه lab ایزوله اجرا کنید؛ [راهنمای دسترسی و حالت loopback](../README.md).

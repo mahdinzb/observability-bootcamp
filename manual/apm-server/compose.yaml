@@ -10,7 +10,7 @@ services:
       - -E
       - 'output.elasticsearch.hosts=["http://elasticsearch:9200"]'
     ports:
-      - "127.0.0.1:8200:8200"
+      - "0.0.0.0:8200:8200"
 
 networks:
   default:
